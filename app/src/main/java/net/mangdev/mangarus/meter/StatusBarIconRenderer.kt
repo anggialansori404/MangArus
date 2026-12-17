@@ -7,23 +7,21 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.Typeface
-import kotlin.math.roundToInt
 
 /**
  * Renders the monochrome white-on-transparent status-bar small icon bitmap.
  *
- * The user size setting scales how much of the icon slot the digits fill:
- * Android scales the bitmap into the slot by height, so apparent size comes
- * from the digit height fraction, plus a wider canvas at larger scales so
- * digits are not squeezed. The bitmap is recreated only when scale changes;
- * per-second renders reuse it.
+ * The user size setting scales how much of the icon slot the digits fill.
+ * The bitmap aspect is FIXED at every scale: widening the canvas for larger
+ * sizes made Android scale the whole bitmap down to the slot width, which
+ * flattened (gepeng) the digits vertically. Instead, larger sizes use
+ * taller, horizontally condensed digits inside the same canvas.
  */
 class StatusBarIconRenderer {
-    private var currentScale: Float = 0f
-    private var width: Int = 1
-    private var height: Int = BASE_HEIGHT
-    private var bitmap: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-    private var canvas: Canvas = Canvas(bitmap)
+    private val width: Int = BASE_WIDTH
+    private val height: Int = BASE_HEIGHT
+    private val bitmap: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    private val canvas: Canvas = Canvas(bitmap)
 
     private val shapePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -41,7 +39,6 @@ class StatusBarIconRenderer {
     private val fontMetrics = Paint.FontMetrics()
 
     fun render(direction: IndicatorDirection, displayText: String, scale: Float): Bitmap {
-        ensureBitmap(scale)
         canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
 
         val iconRight = when (direction) {
@@ -52,12 +49,19 @@ class StatusBarIconRenderer {
             -> drawDirectionArrow(upward = false, scale = scale)
         }
 
-        val textLeft = iconRight + ICON_TEXT_GAP * scale
+        val textLeft = iconRight + ICON_TEXT_GAP
         val maxTextWidth = (width - textLeft - RIGHT_PADDING).coerceAtLeast(16f)
 
         var textSize = (BASE_TEXT_SIZE * scale)
             .coerceAtMost(height * MAX_TEXT_HEIGHT_FRACTION)
         textPaint.textSize = textSize
+        // Taller digits need horizontal condensing to fit the fixed canvas.
+        textPaint.textScaleX = when {
+            scale <= 0.9f -> 0.92f
+            scale <= 1.1f -> 0.88f
+            scale <= 1.45f -> 0.82f
+            else -> 0.76f
+        }
         val measured = textPaint.measureText(displayText)
         if (measured > maxTextWidth && measured > 0f) {
             textSize = (textSize * (maxTextWidth / measured)).coerceAtLeast(MIN_TEXT_SIZE)
@@ -71,20 +75,11 @@ class StatusBarIconRenderer {
         return bitmap
     }
 
-    private fun ensureBitmap(scale: Float) {
-        if (scale == currentScale) return
-        currentScale = scale
-        width = (BASE_WIDTH * scale).roundToInt().coerceAtLeast(48)
-        height = BASE_HEIGHT
-        bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        canvas = Canvas(bitmap)
-    }
-
     private fun drawDirectionArrow(upward: Boolean, scale: Float): Float {
         val left = LEFT_PADDING
-        val right = left + ARROW_WIDTH * scale
+        val right = left + ARROW_WIDTH * (0.8f + 0.2f * scale)
         val midX = (left + right) / 2f
-        val arrowHeight = (ARROW_HEIGHT * scale).coerceAtMost(height * 0.42f)
+        val arrowHeight = (ARROW_HEIGHT * (0.8f + 0.2f * scale)).coerceAtMost(height * 0.42f)
         val top = (height - arrowHeight) / 2f
         val bottom = top + arrowHeight
 
@@ -107,7 +102,7 @@ class StatusBarIconRenderer {
      * Filled disc with up/down triangular cutouts (v12 B).
      */
     private fun drawBalancedDisc(scale: Float): Float {
-        val radius = (DISC_RADIUS * scale).coerceAtMost(height * 0.42f)
+        val radius = (DISC_RADIUS * (0.8f + 0.2f * scale)).coerceAtMost(height * 0.42f)
         val cx = LEFT_PADDING + radius
         val cy = height / 2f
 
@@ -139,7 +134,9 @@ class StatusBarIconRenderer {
     }
 
     companion object {
-        private const val BASE_WIDTH = 96f
+        // Fixed aspect (~1.33) at every size: wider canvases get scaled
+        // down to the slot width by Android and flatten the digits.
+        private const val BASE_WIDTH = 96
         private const val BASE_HEIGHT = 72
         private const val LEFT_PADDING = 1f
         private const val RIGHT_PADDING = 1f
@@ -149,7 +146,7 @@ class StatusBarIconRenderer {
         private const val DISC_RADIUS = 12f
         // 52/72 = 72% of slot height at scale 1.0 (was 44/72 = 61%: too small).
         private const val BASE_TEXT_SIZE = 52f
-        private const val MAX_TEXT_HEIGHT_FRACTION = 0.94f
+        private const val MAX_TEXT_HEIGHT_FRACTION = 0.97f
         private const val MIN_TEXT_SIZE = 24f
     }
 }

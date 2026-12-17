@@ -1,4 +1,3 @@
-MangArus 0.3.5 (angka status bar lebih besar)
-- Ukuran angka di status bar bisa diatur di Pengaturan: Kecil, Sedang, Besar (bawaan), Sangat besar. Angka bawaan kini lebih besar dari sebelumnya.
-- Prioritas ikon tinggi (bawaan aktif): ikon MangArus diurutkan paling depan di antara ikon aplikasi sehingga tidak tergeser notifikasi lain. Posisi kiri/kanan tetap ditentukan Android.
-- Termasuk perbaikan lag pindah menu dari 0.3.4.
+MangArus 0.3.6 (angka status bar tidak gepeng lagi)
+- Ukuran Besar dan Sangat besar tidak lagi gepeng: kanvas ikon kini tetap, angka dibuat lebih tinggi dan ramping.
+- Ukuran angka dan prioritas ikon tinggi tetap bisa diatur di Pengaturan > Meter.
