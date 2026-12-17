@@ -1,0 +1,2 @@
+MangArus 0.1.0 (Stage 1 scaffold)
+- Project scaffold, Compose Material 3 dual theme, v24 adaptive icon, and split-ABI debug CI.

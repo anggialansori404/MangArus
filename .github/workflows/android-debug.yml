@@ -1,0 +1,105 @@
+name: Android Debug CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'ci/**'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Generate Gradle wrapper & build debug split APKs
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          gradle wrapper --gradle-version 8.13
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Package split APKs and version.json
+        id: pkg
+        run: |
+          set -euo pipefail
+          test -f release-notes.txt
+          VERSION=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          SHA7=$(git rev-parse --short=7 HEAD)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "sha7=$SHA7" >> "$GITHUB_OUTPUT"
+
+          mkdir -p dist
+          for ABI in armeabi-v7a arm64-v8a x86_64; do
+            SRC="app/build/outputs/apk/debug/app-${ABI}-debug.apk"
+            test -f "$SRC"
+            cp "$SRC" "dist/MangArus-${VERSION}-${SHA7}-${ABI}-debug.apk"
+          done
+
+          python3 - "$VERSION" "${{ github.run_number }}" "$SHA7" <<'PY'
+          import json, pathlib, sys
+          version, run_num, sha7 = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          notes = pathlib.Path("release-notes.txt").read_text(encoding="utf-8").strip()
+          data = {
+              "version": version,
+              "versionCode": run_num,
+              "commit": sha7,
+              "apk": f"MangArus-{version}-{sha7}-ABI-debug.apk",
+              "notes": notes,
+          }
+          pathlib.Path("dist/version.json").write_text(
+              json.dumps(data, indent=2, ensure_ascii=False) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+          ls -lh dist
+
+      - name: Upload debug APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mangarus-debug-${{ steps.pkg.outputs.sha7 }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish debug prerelease (main only)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -euo pipefail
+          git tag -f debug
+          git push -f origin debug
+          if gh release view debug >/dev/null 2>&1; then
+            for asset in $(gh release view debug --json assets -q '.assets[].name'); do
+              gh release delete-asset debug "$asset" -y
+            done
+            gh release edit debug --prerelease --title "Debug build (${VERSION})" --notes-file release-notes.txt
+            gh release upload debug dist/* --clobber
+          else
+            gh release create debug dist/* --prerelease --title "Debug build (${VERSION})" --notes-file release-notes.txt
+          fi
