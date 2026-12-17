@@ -291,7 +291,8 @@ class MeterService : Service() {
         } else {
             "STATIC"
         }
-        val key = "$statusIconKey|${currentPrefs.persistentNotifEnabled}|$line1|$line2"
+        val key = "$statusIconKey|${currentPrefs.persistentNotifEnabled}|" +
+            "${currentPrefs.statusBarIconSize}|${currentPrefs.statusBarHighPriority}|$line1|$line2"
         if (key == lastRenderedKey) return
 
         lastRenderedKey = key
@@ -307,7 +308,17 @@ class MeterService : Service() {
         val line1 = formatNotificationLine1(downMbps, upMbps)
         val line2 = formatNotificationLine2()
 
-        val channelId = if (currentPrefs.persistentNotifEnabled) CHANNEL_ID else CHANNEL_MINIMAL_ID
+        // High priority ranks the icon first among app icons so other
+        // notifications do not push it aside. Android still decides the
+        // exact slot (apps cannot pin left/right); silent + ongoing keeps
+        // it from peeking or making sound.
+        val highPriority = currentPrefs.persistentNotifEnabled &&
+            currentPrefs.statusBarHighPriority
+        val channelId = when {
+            !currentPrefs.persistentNotifEnabled -> CHANNEL_MINIMAL_ID
+            highPriority -> CHANNEL_HIGH_ID
+            else -> CHANNEL_ID
+        }
         val builder = NotificationCompat.Builder(this, channelId)
             .setContentTitle(line1)
             .setContentText(line2)
@@ -316,18 +327,23 @@ class MeterService : Service() {
             .setSilent(true)
             .setShowWhen(false)
             .setPriority(
-                if (currentPrefs.persistentNotifEnabled) {
-                    NotificationCompat.PRIORITY_LOW
-                } else {
-                    NotificationCompat.PRIORITY_MIN
+                when {
+                    highPriority -> NotificationCompat.PRIORITY_MAX
+                    currentPrefs.persistentNotifEnabled -> NotificationCompat.PRIORITY_LOW
+                    else -> NotificationCompat.PRIORITY_MIN
                 },
             )
+            .setSortKey("0")
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(contentPendingIntent)
 
         if (currentPrefs.statusBarEnabled) {
-            val bitmap = iconRenderer.render(indicator.direction, indicator.displayText)
+            val bitmap = iconRenderer.render(
+                indicator.direction,
+                indicator.displayText,
+                currentPrefs.statusBarIconSize.scale,
+            )
             builder.setSmallIcon(IconCompat.createWithBitmap(bitmap))
         } else {
             builder.setSmallIcon(R.drawable.ic_launcher_monochrome)
@@ -461,7 +477,19 @@ class MeterService : Service() {
             description = "Peringatan saat kuota data tersisa 20% dan 5%"
             setShowBadge(true)
         }
+        val highChannel = NotificationChannel(
+            CHANNEL_HIGH_ID,
+            "Meter kecepatan (prioritas tinggi)",
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = "Angka status bar diurutkan paling depan di antara ikon aplikasi"
+            setShowBadge(false)
+            enableLights(false)
+            enableVibration(false)
+            setSound(null, null)
+        }
         notificationManager.createNotificationChannel(meterChannel)
+        notificationManager.createNotificationChannel(highChannel)
         notificationManager.createNotificationChannel(minimalChannel)
         notificationManager.createNotificationChannel(quotaChannel)
     }
@@ -473,6 +501,7 @@ class MeterService : Service() {
 
     companion object {
         const val CHANNEL_ID = "mangarus_meter"
+        const val CHANNEL_HIGH_ID = "mangarus_meter_high"
         const val CHANNEL_MINIMAL_ID = "mangarus_meter_minimal"
         const val CHANNEL_QUOTA_ID = "mangarus_quota"
         const val NOTIFICATION_ID = 1001

@@ -1,5 +1,4 @@
-MangArus 0.3.4 (perbaikan lag pindah menu)
-- Pindah menu dan geser antar tab tidak lagi lag: layar lain tidak ikut digambar ulang saat animasi menu berjalan.
-- Animasi navbar pill disederhanakan, angka kecepatan hanya diperbarui saat menu Pantau tampil.
-- Tab Riwayat (Harian/Per aplikasi) berganti dengan fade ringan tanpa animasi ukuran.
-- Build debug kini dioptimasi (R8) seperti build rilis, signer dan kanal OTA tetap debug.
+MangArus 0.3.5 (angka status bar lebih besar)
+- Ukuran angka di status bar bisa diatur di Pengaturan: Kecil, Sedang, Besar (bawaan), Sangat besar. Angka bawaan kini lebih besar dari sebelumnya.
+- Prioritas ikon tinggi (bawaan aktif): ikon MangArus diurutkan paling depan di antara ikon aplikasi sehingga tidak tergeser notifikasi lain. Posisi kiri/kanan tetap ditentukan Android.
+- Termasuk perbaikan lag pindah menu dari 0.3.4.

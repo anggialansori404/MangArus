@@ -362,6 +362,12 @@ fun MangArusApp(
                     onStatusBarEnabledChange = { enabled ->
                         scope.launch { preferences.setStatusBarEnabled(enabled) }
                     },
+                    onStatusBarIconSizeChange = { size ->
+                        scope.launch { preferences.setStatusBarIconSize(size) }
+                    },
+                    onStatusBarHighPriorityChange = { enabled ->
+                        scope.launch { preferences.setStatusBarHighPriority(enabled) }
+                    },
                     onPersistentNotifEnabledChange = { enabled ->
                         scope.launch { preferences.setPersistentNotifEnabled(enabled) }
                     },

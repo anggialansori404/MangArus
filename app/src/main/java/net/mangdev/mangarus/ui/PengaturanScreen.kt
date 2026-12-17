@@ -3,6 +3,8 @@ package net.mangdev.mangarus.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import net.mangdev.mangarus.BuildConfig
 import net.mangdev.mangarus.data.AppPreferences
+import net.mangdev.mangarus.data.StatusBarIconSize
 import net.mangdev.mangarus.ui.components.Hairline
 import net.mangdev.mangarus.ui.components.ScreenHeader
 import net.mangdev.mangarus.ui.components.SectionLabel
@@ -41,6 +44,7 @@ import net.mangdev.mangarus.ui.components.ToggleRow
 import net.mangdev.mangarus.ui.theme.ThemeMode
 import net.mangdev.mangarus.usage.UsageFormatter
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PengaturanScreen(
     prefs: AppPreferences,
@@ -48,6 +52,8 @@ fun PengaturanScreen(
     hasUsagePermission: Boolean,
     onMeterEnabledChange: (Boolean) -> Unit,
     onStatusBarEnabledChange: (Boolean) -> Unit,
+    onStatusBarIconSizeChange: (StatusBarIconSize) -> Unit,
+    onStatusBarHighPriorityChange: (Boolean) -> Unit,
     onPersistentNotifEnabledChange: (Boolean) -> Unit,
     onScreenOnOnlyChange: (Boolean) -> Unit,
     onQuotaWarningsEnabledChange: (Boolean) -> Unit,
@@ -113,6 +119,39 @@ fun PengaturanScreen(
             checked = prefs.statusBarEnabled,
             onCheckedChange = onStatusBarEnabledChange,
         )
+        if (prefs.statusBarEnabled) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Ukuran angka",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StatusBarIconSize.entries.forEach { size ->
+                    FilterChip(
+                        selected = prefs.statusBarIconSize == size,
+                        onClick = { onStatusBarIconSizeChange(size) },
+                        label = { Text(size.label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            ToggleRow(
+                title = "Prioritas ikon tinggi",
+                subtitle = "Ikon diurutkan paling depan di antara ikon aplikasi, " +
+                    "tidak tergeser notifikasi lain. Posisi kiri/kanan ditentukan Android",
+                checked = prefs.statusBarHighPriority,
+                onCheckedChange = onStatusBarHighPriorityChange,
+            )
+        }
         Hairline()
         ToggleRow(
             title = "Notifikasi persisten",

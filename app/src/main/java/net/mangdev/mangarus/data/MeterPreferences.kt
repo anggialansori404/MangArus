@@ -17,10 +17,20 @@ import net.mangdev.mangarus.ui.theme.ThemeMode
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "mangarus_prefs")
 
+enum class StatusBarIconSize(val label: String, val scale: Float) {
+    KECIL("Kecil", 0.85f),
+    SEDANG("Sedang", 1.0f),
+    BESAR("Besar", 1.3f),
+    SANGAT_BESAR("Sangat besar", 1.6f),
+}
+
 @Immutable
 data class AppPreferences(
     val meterEnabled: Boolean = true,
     val statusBarEnabled: Boolean = true,
+    val statusBarIconSize: StatusBarIconSize = StatusBarIconSize.BESAR,
+    /** High-importance channel so the icon ranks first among app icons. */
+    val statusBarHighPriority: Boolean = true,
     val persistentNotifEnabled: Boolean = true,
     val screenOnOnly: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -42,6 +52,10 @@ class MeterPreferences(private val context: Context) {
         AppPreferences(
             meterEnabled = prefs[KEY_METER_ENABLED] ?: true,
             statusBarEnabled = prefs[KEY_STATUS_BAR_ENABLED] ?: true,
+            statusBarIconSize = prefs[KEY_STATUS_BAR_ICON_SIZE]?.let { raw ->
+                StatusBarIconSize.entries.firstOrNull { it.name == raw }
+            } ?: StatusBarIconSize.BESAR,
+            statusBarHighPriority = prefs[KEY_STATUS_BAR_HIGH_PRIORITY] ?: true,
             persistentNotifEnabled = prefs[KEY_PERSISTENT_NOTIF_ENABLED] ?: true,
             screenOnOnly = prefs[KEY_SCREEN_ON_ONLY] ?: true,
             themeMode = prefs[KEY_THEME_MODE]?.let { raw ->
@@ -62,6 +76,14 @@ class MeterPreferences(private val context: Context) {
 
     suspend fun setStatusBarEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_STATUS_BAR_ENABLED] = enabled }
+    }
+
+    suspend fun setStatusBarIconSize(size: StatusBarIconSize) {
+        context.dataStore.edit { it[KEY_STATUS_BAR_ICON_SIZE] = size.name }
+    }
+
+    suspend fun setStatusBarHighPriority(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_STATUS_BAR_HIGH_PRIORITY] = enabled }
     }
 
     suspend fun setPersistentNotifEnabled(enabled: Boolean) {
@@ -101,6 +123,9 @@ class MeterPreferences(private val context: Context) {
     companion object {
         private val KEY_METER_ENABLED = booleanPreferencesKey("meter_enabled")
         private val KEY_STATUS_BAR_ENABLED = booleanPreferencesKey("status_bar_enabled")
+        private val KEY_STATUS_BAR_ICON_SIZE = stringPreferencesKey("status_bar_icon_size")
+        private val KEY_STATUS_BAR_HIGH_PRIORITY =
+            booleanPreferencesKey("status_bar_high_priority")
         private val KEY_PERSISTENT_NOTIF_ENABLED = booleanPreferencesKey("persistent_notif_enabled")
         private val KEY_SCREEN_ON_ONLY = booleanPreferencesKey("screen_on_only")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
