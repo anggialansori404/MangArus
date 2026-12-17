@@ -19,12 +19,14 @@ class MainActivity : ComponentActivity() {
         val preferences = MeterPreferences(applicationContext)
         setContent {
             val prefs by preferences.preferences.collectAsState(initial = AppPreferences())
-            val meterState by MeterRepository.state.collectAsState()
+            // Pass the State itself down: reading .value here would recompose
+            // the whole app on every 1-second meter tick.
+            val meterState = MeterRepository.state.collectAsState()
 
             MangArusTheme(themeMode = prefs.themeMode) {
                 MangArusApp(
                     prefs = prefs,
-                    meter = meterState,
+                    meterState = meterState,
                     preferences = preferences,
                 )
             }

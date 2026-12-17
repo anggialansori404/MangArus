@@ -1,5 +1,12 @@
 package net.mangdev.mangarus.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -93,7 +101,19 @@ fun RiwayatScreen(
 
             is UsageUiState.Loaded -> {
                 val snapshot = usageState.snapshot
-                when (tab) {
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 10 })
+                            .togetherWith(
+                                fadeOut(tween(160)) +
+                                    slideOutHorizontally(tween(160)) { -it / 10 },
+                            )
+                    },
+                    label = "riwayatTab",
+                ) { currentTab ->
+                Column {
+                when (currentTab) {
                     RiwayatTab.HARIAN -> {
                         TwoLineChart(days = snapshot.last7Days)
                         Spacer(modifier = Modifier.height(28.dp))
@@ -138,6 +158,8 @@ fun RiwayatScreen(
                         }
                     }
                 }
+                }
+                }
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
                     text = "Data dari statistik jaringan Android; bisa berbeda tipis dari catatan operator.",
@@ -158,9 +180,23 @@ private fun TwoLineChart(days: List<DayUsage>) {
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val textMeasurer = rememberTextMeasurer()
 
-    val maxBytes = days.maxOfOrNull { maxOf(it.wifiBytes, it.mobileBytes) } ?: 0L
-    val peakDay = days.maxByOrNull { maxOf(it.wifiBytes, it.mobileBytes) }
-    val totalBytes = days.sumOf { it.totalBytes }
+    val maxBytes = remember(days) {
+        days.maxOfOrNull { maxOf(it.wifiBytes, it.mobileBytes) } ?: 0L
+    }
+    val peakDay = remember(days) {
+        days.maxByOrNull { maxOf(it.wifiBytes, it.mobileBytes) }
+    }
+    val totalBytes = remember(days) { days.sumOf { it.totalBytes } }
+    val peakLabel = remember(maxBytes, labelColor) {
+        if (maxBytes > 0L) {
+            textMeasurer.measure(
+                text = UsageFormatter.formatGbValue(maxBytes),
+                style = TextStyle(color = labelColor, fontSize = 12.sp),
+            )
+        } else {
+            null
+        }
+    }
 
     if (maxBytes <= 0L) {
         Text(
@@ -224,21 +260,19 @@ private fun TwoLineChart(days: List<DayUsage>) {
             drawSeries(days.map { it.wifiBytes }, wifiColor)
             drawSeries(days.map { it.mobileBytes }, mobileColor)
 
-            // Peak label above the highest point.
-            if (peakDay != null) {
+            // Peak label above the highest point (measured once, cached above).
+            if (peakDay != null && peakLabel != null) {
                 val peakIndex = days.indexOf(peakDay)
                 val peakBytes = maxOf(peakDay.wifiBytes, peakDay.mobileBytes)
                 val peakPoint = point(peakIndex, peakBytes)
-                val label = UsageFormatter.formatGbValue(peakBytes)
-                val measured = textMeasurer.measure(
-                    text = label,
-                    style = TextStyle(color = labelColor, fontSize = 12.sp),
-                )
-                val labelX = (peakPoint.x - measured.size.width / 2f)
-                    .coerceIn(0f, size.width - measured.size.width)
+                val labelX = (peakPoint.x - peakLabel.size.width / 2f)
+                    .coerceIn(0f, size.width - peakLabel.size.width)
                 drawText(
-                    textLayoutResult = measured,
-                    topLeft = Offset(labelX, (peakPoint.y - measured.size.height - 8f).coerceAtLeast(0f)),
+                    textLayoutResult = peakLabel,
+                    topLeft = Offset(
+                        labelX,
+                        (peakPoint.y - peakLabel.size.height - 8f).coerceAtLeast(0f),
+                    ),
                 )
             }
         }

@@ -1,5 +1,7 @@
 package net.mangdev.mangarus.ota
 
+import androidx.compose.runtime.Immutable
+
 import android.content.Context
 import android.os.Build
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +13,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
+@Immutable
 data class UpdateInfo(
     val version: String,
     val versionCode: Int,

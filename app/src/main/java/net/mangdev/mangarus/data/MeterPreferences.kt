@@ -1,5 +1,7 @@
 package net.mangdev.mangarus.data
 
+import androidx.compose.runtime.Immutable
+
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -15,6 +17,7 @@ import net.mangdev.mangarus.ui.theme.ThemeMode
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "mangarus_prefs")
 
+@Immutable
 data class AppPreferences(
     val meterEnabled: Boolean = true,
     val statusBarEnabled: Boolean = true,

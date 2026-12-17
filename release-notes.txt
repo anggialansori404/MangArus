@@ -1,5 +1,5 @@
-MangArus 0.3.0 (OTA updates)
-- Pembaruan OTA dari rilis debug GitHub: cek otomatis saat aplikasi dibuka (bisa dimatikan di Pengaturan) dan cek manual di Pengaturan > Pembaruan.
-- Popup pembaruan menampilkan catatan rilis, tombol Unduh sekarang / Nanti — tidak ada unduhan tanpa persetujuan.
-- Progress bar unduhan dengan persen dan ukuran, bisa dibatalkan; selesai unduh langsung siap dipasang.
-- Termasuk Stage 3: Pantau, Riwayat 7 hari dua garis + per aplikasi, Pengaturan, navbar pill melebar, peringatan kuota 20%/5%.
+MangArus 0.3.1 (OTA + navigasi mulus)
+- Pembaruan OTA: cek otomatis saat dibuka, popup catatan rilis dengan Unduh sekarang / Nanti, progress bar unduhan, siap pasang.
+- Pindah menu mulus: geser antar Pantau/Riwayat/Pengaturan atau ketuk navbar pill, posisi scroll tiap layar tersimpan.
+- Tab Riwayat Harian/Per aplikasi beranimasi; scroll lebih ringan karena tick meter 1 detik tidak lagi menggambar ulang seluruh aplikasi.
+- Termasuk Stage 3: Pantau, Riwayat 7 hari dua garis + per aplikasi, Pengaturan, peringatan kuota 20%/5%.

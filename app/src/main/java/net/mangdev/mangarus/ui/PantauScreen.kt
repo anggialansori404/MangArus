@@ -19,10 +19,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,7 +49,7 @@ import net.mangdev.mangarus.usage.UsageFormatter
 @Composable
 fun PantauScreen(
     prefs: AppPreferences,
-    meter: MeterSnapshot,
+    meterState: State<MeterSnapshot>,
     usageState: UsageUiState,
     hasNotifPermission: Boolean,
     onRequestNotifPermission: () -> Unit,
@@ -60,52 +64,7 @@ fun PantauScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        ScreenHeader(
-            title = "MangArus",
-            subtitle = when {
-                !meter.isServiceRunning -> "Meter nonaktif"
-                meter.isPausedScreenOff -> "Meter jeda (layar mati)"
-                else -> "Meter aktif di status bar"
-            },
-        )
-
-        Spacer(modifier = Modifier.height(28.dp))
-        Text(
-            text = "Kecepatan sekarang",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = SpeedFormatter.formatDisplayMbps(meter.downMbps),
-                fontSize = 64.sp,
-                fontWeight = FontWeight.Light,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = " Mbps",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 14.dp),
-            )
-        }
-        val symbol = when (meter.direction) {
-            IndicatorDirection.UPLOAD -> "▲"
-            IndicatorDirection.BALANCED -> "◈"
-            IndicatorDirection.DOWNLOAD, IndicatorDirection.IDLE -> "▼"
-        }
-        Text(
-            text = "Turun · Naik ${SpeedFormatter.formatDisplayMbps(meter.upMbps)} Mbps · " +
-                "Status bar: $symbol ${meter.statusBarText}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Sparkline(samples = meter.recentDownMbps)
-        Hairline()
-        Spacer(modifier = Modifier.height(8.dp))
+        LiveSpeedSection(meterState = meterState)
 
         if (!hasNotifPermission) {
             Surface(
@@ -258,6 +217,61 @@ fun PantauScreen(
     }
 }
 
+/**
+ * The only part of Pantau that reads the 1-second meter tick, so the rest of
+ * the screen (and the other pager pages) never recompose on a tick.
+ */
+@Composable
+private fun LiveSpeedSection(meterState: State<MeterSnapshot>) {
+    val meter = meterState.value
+    ScreenHeader(
+        title = "MangArus",
+        subtitle = when {
+            !meter.isServiceRunning -> "Meter nonaktif"
+            meter.isPausedScreenOff -> "Meter jeda (layar mati)"
+            else -> "Meter aktif di status bar"
+        },
+    )
+
+    Spacer(modifier = Modifier.height(28.dp))
+    Text(
+        text = "Kecepatan sekarang",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = SpeedFormatter.formatDisplayMbps(meter.downMbps),
+            fontSize = 64.sp,
+            fontWeight = FontWeight.Light,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = " Mbps",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 14.dp),
+        )
+    }
+    val symbol = when (meter.direction) {
+        IndicatorDirection.UPLOAD -> "▲"
+        IndicatorDirection.BALANCED -> "◈"
+        IndicatorDirection.DOWNLOAD, IndicatorDirection.IDLE -> "▼"
+    }
+    Text(
+        text = "Turun · Naik ${SpeedFormatter.formatDisplayMbps(meter.upMbps)} Mbps · " +
+            "Status bar: $symbol ${meter.statusBarText}",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.primary,
+    )
+
+    Spacer(modifier = Modifier.height(16.dp))
+    Sparkline(samples = meter.recentDownMbps)
+    Hairline()
+    Spacer(modifier = Modifier.height(8.dp))
+}
+
 @Composable
 private fun UsageRow(
     icon: MangIcon,
@@ -291,6 +305,9 @@ private fun UsageRow(
 @Composable
 private fun Sparkline(samples: List<Float>) {
     val lineColor = MaterialTheme.colorScheme.primary
+    val maxSample = remember(samples) {
+        samples.maxOrNull()?.coerceAtLeast(0.1f) ?: 0.1f
+    }
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -306,23 +323,17 @@ private fun Sparkline(samples: List<Float>) {
             )
             return@Canvas
         }
-        val max = samples.maxOrNull()?.coerceAtLeast(0.1f) ?: 0.1f
         val stepX = size.width / (samples.size - 1).coerceAtLeast(1)
-        var previous: Offset? = null
+        val path = Path()
         samples.forEachIndexed { index, value ->
             val x = index * stepX
-            val y = size.height - 4f - (value / max) * (size.height - 12f)
-            val point = Offset(x, y)
-            previous?.let { prev ->
-                drawLine(
-                    color = lineColor,
-                    start = prev,
-                    end = point,
-                    strokeWidth = 2.5f,
-                    cap = StrokeCap.Round,
-                )
-            }
-            previous = point
+            val y = size.height - 4f - (value / maxSample) * (size.height - 12f)
+            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
+        drawPath(
+            path = path,
+            color = lineColor,
+            style = Stroke(width = 2.5f, cap = StrokeCap.Round),
+        )
     }
 }

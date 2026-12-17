@@ -8,11 +8,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +33,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +56,7 @@ import kotlinx.coroutines.launch
 import net.mangdev.mangarus.BuildConfig
 import net.mangdev.mangarus.data.AppPreferences
 import net.mangdev.mangarus.data.MeterPreferences
+import net.mangdev.mangarus.meter.MeterRepository
 import net.mangdev.mangarus.meter.MeterSnapshot
 import net.mangdev.mangarus.ota.ApkInstaller
 import net.mangdev.mangarus.ota.UpdateInfo
@@ -72,7 +79,7 @@ enum class Destination(val label: String, val icon: MangIcon) {
 @Composable
 fun MangArusApp(
     prefs: AppPreferences,
-    meter: MeterSnapshot,
+    meterState: State<MeterSnapshot>,
     preferences: MeterPreferences,
 ) {
     val context = LocalContext.current
@@ -80,7 +87,19 @@ fun MangArusApp(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var destination by remember { mutableStateOf(Destination.PANTAU) }
+    // Pager keeps neighbouring screens composed and preserves their scroll
+    // positions, so menu switches slide instead of destroy/recreate.
+    val pagerState = rememberPagerState(pageCount = { Destination.entries.size })
+    val destination = Destination.entries[pagerState.targetPage]
+
+    fun goToDestination(item: Destination) {
+        scope.launch {
+            pagerState.animateScrollToPage(
+                page = item.ordinal,
+                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+            )
+        }
+    }
     var hasNotifPermission by remember {
         mutableStateOf(UsagePermissionHelper.hasNotificationPermission(context))
     }
@@ -220,16 +239,17 @@ fun MangArusApp(
 
     // Keep the meter service in sync with the master toggle.
     LaunchedEffect(prefs.meterEnabled, hasNotifPermission) {
-        if (prefs.meterEnabled && hasNotifPermission && !meter.isServiceRunning) {
+        val running = MeterRepository.state.value.isServiceRunning
+        if (prefs.meterEnabled && hasNotifPermission && !running) {
             runCatching { MeterService.start(context) }
-        } else if (!prefs.meterEnabled && meter.isServiceRunning) {
+        } else if (!prefs.meterEnabled && running) {
             MeterService.stop(context)
         }
     }
 
     // Usage loads on open / resume / quota change; the repository caches and
     // rate-limits, so tab switches do not hammer NetworkStatsManager.
-    LaunchedEffect(destination, usageRefreshTick, prefs.quotaResetDay, hasUsagePermission) {
+    LaunchedEffect(usageRefreshTick, prefs.quotaResetDay, hasUsagePermission) {
         if (!hasUsagePermission) {
             usageState = UsageUiState.NoPermission
             return@LaunchedEffect
@@ -261,19 +281,21 @@ fun MangArusApp(
         bottomBar = {
             ExpandingPillNavBar(
                 destination = destination,
-                onSelect = { destination = it },
+                onSelect = ::goToDestination,
             )
         },
     ) { innerPadding ->
-        Box(
+        HorizontalPager(
+            state = pagerState,
+            beyondViewportPageCount = 1,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-        ) {
-            when (destination) {
+        ) { page ->
+            when (Destination.entries[page]) {
                 Destination.PANTAU -> PantauScreen(
                     prefs = prefs,
-                    meter = meter,
+                    meterState = meterState,
                     usageState = usageState,
                     hasNotifPermission = hasNotifPermission,
                     onRequestNotifPermission = ::requestNotifPermission,
@@ -282,7 +304,7 @@ fun MangArusApp(
                         UsageRepository.invalidate()
                         usageRefreshTick++
                     },
-                    onOpenSettingsTab = { destination = Destination.PENGATURAN },
+                    onOpenSettingsTab = { goToDestination(Destination.PENGATURAN) },
                     onSpeedTestClick = {
                         scope.launch {
                             snackbarHostState.showSnackbar(
@@ -410,6 +432,12 @@ private fun ExpandingPillNavBar(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(containerColor)
+                        .animateContentSize(
+                            animationSpec = tween(
+                                durationMillis = 320,
+                                easing = FastOutSlowInEasing,
+                            ),
+                        )
                         .clickable { onSelect(item) }
                         .padding(horizontal = 18.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -417,8 +445,12 @@ private fun ExpandingPillNavBar(
                     MangIconView(icon = item.icon, tint = contentColor, size = 24.dp)
                     AnimatedVisibility(
                         visible = selected,
-                        enter = expandHorizontally() + fadeIn(),
-                        exit = shrinkHorizontally() + fadeOut(),
+                        enter = expandHorizontally(
+                            animationSpec = tween(320, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200)),
+                        exit = shrinkHorizontally(
+                            animationSpec = tween(320, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(120)),
                     ) {
                         Text(
                             text = item.label,

@@ -1,10 +1,13 @@
 package net.mangdev.mangarus.meter
 
+import androidx.compose.runtime.Immutable
+
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+@Immutable
 data class MeterSnapshot(
     val downBytesPerSec: Long = 0L,
     val upBytesPerSec: Long = 0L,

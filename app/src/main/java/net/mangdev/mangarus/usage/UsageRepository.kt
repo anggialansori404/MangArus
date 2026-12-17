@@ -1,5 +1,7 @@
 package net.mangdev.mangarus.usage
 
+import androidx.compose.runtime.Immutable
+
 import android.app.usage.NetworkStats
 import android.app.usage.NetworkStatsManager
 import android.content.Context
@@ -13,6 +15,7 @@ import net.mangdev.mangarus.meter.UsagePermissionHelper
 import java.time.LocalDate
 import java.time.ZoneId
 
+@Immutable
 data class DayUsage(
     val date: LocalDate,
     val wifiBytes: Long,
@@ -21,6 +24,7 @@ data class DayUsage(
     val totalBytes: Long get() = wifiBytes + mobileBytes
 }
 
+@Immutable
 data class AppUsage(
     val uid: Int,
     val label: String,
@@ -31,6 +35,7 @@ data class AppUsage(
     val totalBytes: Long get() = wifiBytes + mobileBytes
 }
 
+@Immutable
 data class UsageSnapshot(
     val todayWifiBytes: Long,
     val todayMobileBytes: Long,
