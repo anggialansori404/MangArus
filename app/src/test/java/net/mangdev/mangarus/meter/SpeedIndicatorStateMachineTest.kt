@@ -29,21 +29,21 @@ class SpeedIndicatorStateMachineTest {
     fun directionSwitchRequiresTwentyPercentSustainedForTwoSeconds() {
         val sm = SpeedIndicatorStateMachine(hysteresisDurationMs = 2_000L)
 
-        // Start download dominant
-        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(5.0, 1.0, 0L).direction)
+        // Start download dominant (<= 0.5 Mbps so balanced disc does not apply)
+        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(0.40, 0.10, 0L).direction)
 
-        // Upload is +10% (<=20%): must stay DOWNLOAD even past 2s
-        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(5.0, 5.5, 1_000L).direction)
-        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(5.0, 5.5, 3_500L).direction)
+        // Upload is +12.5% (<=20%): must stay DOWNLOAD even past 2s
+        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(0.40, 0.45, 1_000L).direction)
+        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(0.40, 0.45, 3_500L).direction)
 
-        // Upload exceeds by +30% (>20%): still DOWNLOAD before 2000ms elapses
-        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(5.0, 6.5, 4_000L).direction)
-        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(5.0, 6.5, 5_500L).direction)
+        // Upload exceeds by +50% (>20%): still DOWNLOAD before 2000ms elapses
+        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(0.40, 0.60, 4_000L).direction)
+        assertEquals(IndicatorDirection.DOWNLOAD, sm.update(0.40, 0.60, 5_500L).direction)
 
         // Sustained 2000ms -> flips to UPLOAD
-        val flipped = sm.update(5.0, 6.5, 6_000L)
+        val flipped = sm.update(0.40, 0.60, 6_000L)
         assertEquals(IndicatorDirection.UPLOAD, flipped.direction)
-        assertEquals("6,5", flipped.displayText)
+        assertEquals("0,6", flipped.displayText)
     }
 
     @Test
