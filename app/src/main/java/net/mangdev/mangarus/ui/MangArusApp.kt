@@ -176,12 +176,21 @@ fun MangArusApp(
             try {
                 val apk = UpdateManager.downloadApk(
                     context = context,
-                    url = info.apkUrl(abi),
+                    url = info.apkUrl(UpdateManager.channel, abi),
                     fileName = info.apkFileName(abi),
                 ) { downloaded, total ->
                     updateState = UpdateUiState.Downloading(info, downloaded, total)
                 }
-                updateState = UpdateUiState.Downloaded(info, apk)
+                if (!ApkInstaller.hasSameSigner(context, apk)) {
+                    apk.delete()
+                    updateState = UpdateUiState.Failed(
+                        info = null,
+                        message = "Paket pembaruan beda signer dengan aplikasi terpasang " +
+                            "(kanal ${UpdateManager.channel}), jadi tidak dipasang.",
+                    )
+                } else {
+                    updateState = UpdateUiState.Downloaded(info, apk)
+                }
             } catch (e: CancellationException) {
                 updateState = UpdateUiState.Hidden
             } catch (e: Exception) {

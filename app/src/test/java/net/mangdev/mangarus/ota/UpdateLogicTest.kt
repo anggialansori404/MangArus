@@ -41,7 +41,21 @@ class UpdateLogicTest {
         assertEquals(
             "https://github.com/anggialansori404/MangArus/releases/download/debug/" +
                 "MangArus-0.3.0-abc1234-arm64-v8a-debug.apk",
-            info(10).apkUrl("arm64-v8a"),
+            info(10).apkUrl("debug", "arm64-v8a"),
+        )
+    }
+
+    @Test
+    fun channel_followsBuildTypeSigner() {
+        assertEquals("debug", UpdateLogic.channelForBuildType(isDebugBuild = true))
+        assertEquals("release", UpdateLogic.channelForBuildType(isDebugBuild = false))
+        assertEquals(
+            "https://github.com/anggialansori404/MangArus/releases/download/debug/version.json",
+            UpdateLogic.versionJsonUrl("debug"),
+        )
+        assertEquals(
+            "https://github.com/anggialansori404/MangArus/releases/download/release/version.json",
+            UpdateLogic.versionJsonUrl("release"),
         )
     }
 }

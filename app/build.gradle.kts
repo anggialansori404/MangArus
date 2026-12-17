@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "0.3.1"
+        versionName = "0.3.2"
     }
 
     signingConfigs {
@@ -39,8 +39,12 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
+            // OTA channel follows the signer: debug builds update from the
+            // debug channel, release builds from the release channel.
+            buildConfigField("String", "UPDATE_CHANNEL", "\"debug\"")
         }
         release {
+            buildConfigField("String", "UPDATE_CHANNEL", "\"release\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -256,7 +256,7 @@ fun PengaturanScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Versi sekarang ${BuildConfig.VERSION_NAME}",
+                    text = "Versi sekarang ${BuildConfig.VERSION_NAME} · kanal ${BuildConfig.UPDATE_CHANNEL}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

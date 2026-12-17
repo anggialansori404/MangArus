@@ -24,8 +24,8 @@ data class UpdateInfo(
 ) {
     fun apkFileName(abi: String): String = apkPattern.replace("ABI", abi)
 
-    fun apkUrl(abi: String): String =
-        "https://github.com/anggialansori404/MangArus/releases/download/debug/${apkFileName(abi)}"
+    fun apkUrl(channel: String, abi: String): String =
+        "https://github.com/anggialansori404/MangArus/releases/download/$channel/${apkFileName(abi)}"
 }
 
 /** Pure update-decision logic, unit-tested without Android. */
@@ -52,20 +52,33 @@ object UpdateLogic {
     /** First device ABI we publish a split APK for, or null if none match. */
     fun selectAbi(deviceAbis: List<String>): String? =
         deviceAbis.firstOrNull { it in SUPPORTED_ABIS }
+
+    /**
+     * OTA channel for a build type. Debug and release APKs have different
+     * signers and Android refuses cross-signed updates, so a build only ever
+     * updates from its own channel: debug -> "debug" prerelease tag,
+     * release -> "release" tag (published once release signing exists).
+     */
+    fun channelForBuildType(isDebugBuild: Boolean): String =
+        if (isDebugBuild) "debug" else "release"
+
+    fun versionJsonUrl(channel: String): String =
+        "https://github.com/anggialansori404/MangArus/releases/download/$channel/version.json"
 }
 
 /**
- * OTA updates from the GitHub `debug` prerelease, same channel MangDrive uses:
- * `version.json` for the check, split APK for the download. No auto-download —
- * the user confirms in the popup first.
+ * OTA updates from GitHub releases, channel-matched to this build's signer
+ * (see [UpdateLogic.channelForBuildType]): `version.json` for the check,
+ * split APK for the download. No auto-download — the user confirms in the
+ * popup first.
  */
 object UpdateManager {
 
-    private const val VERSION_JSON_URL =
-        "https://github.com/anggialansori404/MangArus/releases/download/debug/version.json"
+    /** Channel this build updates from, baked in per build type. */
+    val channel: String = net.mangdev.mangarus.BuildConfig.UPDATE_CHANNEL
 
     suspend fun checkForUpdate(): UpdateInfo = withContext(Dispatchers.IO) {
-        val connection = openConnection(VERSION_JSON_URL)
+        val connection = openConnection(UpdateLogic.versionJsonUrl(channel))
         try {
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             UpdateLogic.parseVersionJson(body)

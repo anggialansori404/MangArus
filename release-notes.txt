@@ -1,5 +1,5 @@
-MangArus 0.3.1 (OTA + navigasi mulus)
-- Pembaruan OTA: cek otomatis saat dibuka, popup catatan rilis dengan Unduh sekarang / Nanti, progress bar unduhan, siap pasang.
-- Pindah menu mulus: geser antar Pantau/Riwayat/Pengaturan atau ketuk navbar pill, posisi scroll tiap layar tersimpan.
-- Tab Riwayat Harian/Per aplikasi beranimasi; scroll lebih ringan karena tick meter 1 detik tidak lagi menggambar ulang seluruh aplikasi.
+MangArus 0.3.2 (OTA sesuai kanal + navigasi mulus)
+- Kanal OTA mengikuti signer build: build debug update dari kanal debug, build release dari kanal release — tidak akan beda signer. Paket yang beda signer ditolak sebelum dipasang.
+- Popup pembaruan: catatan rilis, Unduh sekarang / Nanti, progress bar unduhan, siap pasang. Cek otomatis saat dibuka + cek manual di Pengaturan > Pembaruan.
+- Pindah menu mulus: geser antar Pantau/Riwayat/Pengaturan atau ketuk navbar pill, posisi scroll tersimpan, tab Riwayat beranimasi.
 - Termasuk Stage 3: Pantau, Riwayat 7 hari dua garis + per aplikasi, Pengaturan, peringatan kuota 20%/5%.
