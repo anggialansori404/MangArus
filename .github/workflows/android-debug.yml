@@ -43,7 +43,7 @@ jobs:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           gradle wrapper --gradle-version 8.13
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
 
       - name: Package split APKs and version.json
         id: pkg
