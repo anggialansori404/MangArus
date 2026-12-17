@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -161,6 +162,7 @@ fun PantauScreen(
                                 MaterialTheme.colorScheme.primary
                             },
                             trackColor = MaterialTheme.colorScheme.surfaceContainer,
+                            drawStopIndicator = {},
                         )
                     }
                 } else {
@@ -201,10 +203,14 @@ fun PantauScreen(
                 .fillMaxWidth()
                 .height(56.dp),
             shape = CircleShape,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                contentColor = MaterialTheme.colorScheme.primary,
+            ),
         ) {
             MangIconView(
                 icon = MangIcon.GAUGE,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                tint = MaterialTheme.colorScheme.primary,
                 size = 22.dp,
             )
             Text(

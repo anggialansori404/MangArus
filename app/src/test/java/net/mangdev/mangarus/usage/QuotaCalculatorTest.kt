@@ -156,3 +156,31 @@ class UsageFormatterTest {
         assertEquals("2,5 GB", UsageFormatter.formatQuotaGb(2.5))
     }
 }
+
+class UsageBucketMathTest {
+
+    @org.junit.Test
+    fun prorate_fullOverlap_countsAll() {
+        org.junit.Assert.assertEquals(
+            1_000L,
+            UsageBucketMath.prorateBytes(1_000L, 0L, 100L, 0L, 100L),
+        )
+    }
+
+    @org.junit.Test
+    fun prorate_halfOverlap_countsHalf() {
+        // Bucket 0..100, range starts halfway: only half counts toward today.
+        org.junit.Assert.assertEquals(
+            500L,
+            UsageBucketMath.prorateBytes(1_000L, 0L, 100L, 50L, 200L),
+        )
+    }
+
+    @org.junit.Test
+    fun prorate_noOverlap_countsZero() {
+        org.junit.Assert.assertEquals(
+            0L,
+            UsageBucketMath.prorateBytes(1_000L, 0L, 100L, 100L, 200L),
+        )
+    }
+}

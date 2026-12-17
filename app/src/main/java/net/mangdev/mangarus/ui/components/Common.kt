@@ -218,12 +218,20 @@ fun AppUsageRow(app: AppUsage, maxTotalBytes: Long, showSplit: Boolean) {
                     .clip(CircleShape),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainer,
+                drawStopIndicator = {},
             )
             if (showSplit) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Wi-Fi ${UsageFormatter.formatBytes(app.wifiBytes)} · " +
-                        "Data ${UsageFormatter.formatBytes(app.mobileBytes)}",
+                    text = when {
+                        app.mobileBytes <= 0L ->
+                            "Wi-Fi ${UsageFormatter.formatBytes(app.wifiBytes)}"
+                        app.wifiBytes <= 0L ->
+                            "Data ${UsageFormatter.formatBytes(app.mobileBytes)}"
+                        else ->
+                            "Wi-Fi ${UsageFormatter.formatBytes(app.wifiBytes)} · " +
+                                "Data ${UsageFormatter.formatBytes(app.mobileBytes)}"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

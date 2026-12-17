@@ -85,25 +85,26 @@ fun MangIconView(
             }
 
             MangIcon.SETTINGS -> {
-                // Gear: centre circle + eight spokes.
+                // Gear: thick ring + short teeth + centre dot.
                 drawCircle(
                     color = tint,
-                    radius = w * 0.17f,
+                    radius = w * 0.27f,
                     center = Offset(cx, cy),
-                    style = stroke,
+                    style = Stroke(width = strokeWidth * 1.5f, cap = StrokeCap.Round),
                 )
                 for (i in 0 until 8) {
                     val angle = Math.toRadians(i * 45.0)
-                    val inner = w * 0.30f
-                    val outer = w * 0.42f
+                    val inner = w * 0.33f
+                    val outer = w * 0.44f
                     drawLine(
                         color = tint,
                         start = Offset(cx + (inner * cos(angle)).toFloat(), cy + (inner * sin(angle)).toFloat()),
                         end = Offset(cx + (outer * cos(angle)).toFloat(), cy + (outer * sin(angle)).toFloat()),
-                        strokeWidth = strokeWidth,
+                        strokeWidth = strokeWidth * 1.7f,
                         cap = StrokeCap.Round,
                     )
                 }
+                drawCircle(color = tint, radius = strokeWidth * 0.95f, center = Offset(cx, cy))
             }
 
             MangIcon.WIFI -> {

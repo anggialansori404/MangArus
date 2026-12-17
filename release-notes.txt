@@ -1,5 +1,5 @@
-MangArus 0.3.2 (OTA sesuai kanal + navigasi mulus)
-- Kanal OTA mengikuti signer build: build debug update dari kanal debug, build release dari kanal release — tidak akan beda signer. Paket yang beda signer ditolak sebelum dipasang.
-- Popup pembaruan: catatan rilis, Unduh sekarang / Nanti, progress bar unduhan, siap pasang. Cek otomatis saat dibuka + cek manual di Pengaturan > Pembaruan.
-- Pindah menu mulus: geser antar Pantau/Riwayat/Pengaturan atau ketuk navbar pill, posisi scroll tersimpan, tab Riwayat beranimasi.
-- Termasuk Stage 3: Pantau, Riwayat 7 hari dua garis + per aplikasi, Pengaturan, peringatan kuota 20%/5%.
+MangArus 0.3.3 (perbaikan dari tangkapan layar)
+- Nama aplikasi di Riwayat sekarang tampil benar, bukan lagi "UID xxxx".
+- Pemakaian per aplikasi hari ini dihitung proporsional per bucket, jadi tidak lagi melebihi total hari ini.
+- Tombol Tes kecepatan dan chip tema tidak lagi hijau teal (teal khusus data seluler); ikon Pengaturan kini berbentuk gir.
+- Label puncak grafik Riwayat kini dengan satuan GB; bar pemakaian tanpa titik ujung.

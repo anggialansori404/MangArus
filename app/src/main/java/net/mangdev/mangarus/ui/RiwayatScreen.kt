@@ -75,8 +75,8 @@ fun RiwayatScreen(
                 onClick = { tab = RiwayatTab.HARIAN },
                 label = { Text("Harian") },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
             )
             FilterChip(
@@ -84,8 +84,8 @@ fun RiwayatScreen(
                 onClick = { tab = RiwayatTab.PER_APLIKASI },
                 label = { Text("Per aplikasi") },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
             )
         }
@@ -190,7 +190,7 @@ private fun TwoLineChart(days: List<DayUsage>) {
     val peakLabel = remember(maxBytes, labelColor) {
         if (maxBytes > 0L) {
             textMeasurer.measure(
-                text = UsageFormatter.formatGbValue(maxBytes),
+                text = "${UsageFormatter.formatGbValue(maxBytes)} GB",
                 style = TextStyle(color = labelColor, fontSize = 12.sp),
             )
         } else {

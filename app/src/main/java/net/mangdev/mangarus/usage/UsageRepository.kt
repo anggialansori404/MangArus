@@ -15,6 +15,33 @@ import net.mangdev.mangarus.meter.UsagePermissionHelper
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** Pure bucket-overlap math, unit-tested without Android. */
+object UsageBucketMath {
+    /**
+     * NetworkStats detail buckets are coarse (often ~2 hours) and a bucket
+     * that merely overlaps the requested range would otherwise count in
+     * full — that made "today" per-app totals overshoot the device total.
+     * Prorate bucket bytes by the fraction overlapping the range.
+     */
+    fun prorateBytes(
+        bytes: Long,
+        bucketStartMs: Long,
+        bucketEndMs: Long,
+        rangeStartMs: Long,
+        rangeEndMs: Long,
+    ): Long {
+        if (bytes <= 0L) return 0L
+        val bucketDuration = bucketEndMs - bucketStartMs
+        if (bucketDuration <= 0L) return bytes
+        val overlapStart = maxOf(bucketStartMs, rangeStartMs)
+        val overlapEnd = minOf(bucketEndMs, rangeEndMs)
+        val overlap = overlapEnd - overlapStart
+        if (overlap <= 0L) return 0L
+        if (overlap >= bucketDuration) return bytes
+        return (bytes.toDouble() * overlap.toDouble() / bucketDuration.toDouble()).toLong()
+    }
+}
+
 @Immutable
 data class DayUsage(
     val date: LocalDate,
@@ -184,7 +211,7 @@ object UsageRepository {
                         val info = packageManager.getApplicationInfo(pkg, 0)
                         packageManager.getApplicationLabel(info).toString()
                     }.getOrNull()
-                } ?: "UID $uid"
+                } ?: knownSystemUidLabel(uid) ?: "UID $uid"
                 AppUsage(
                     uid = uid,
                     label = label,
@@ -193,6 +220,20 @@ object UsageRepository {
                     mobileBytes = bytes[1],
                 )
             }
+    }
+
+    private fun knownSystemUidLabel(uid: Int): String? = when (uid) {
+        0 -> "Root"
+        1000 -> "Sistem Android"
+        1001 -> "Radio"
+        1002 -> "Bluetooth"
+        1013 -> "Media"
+        1027 -> "NFC"
+        1036 -> "Log"
+        1041 -> "Audio"
+        1051 -> "DNS"
+        1073 -> "Koneksi jaringan"
+        else -> null
     }
 
     private fun collectPerUid(
@@ -204,7 +245,9 @@ object UsageRepository {
         index: Int,
     ) {
         val stats: NetworkStats = try {
-            manager.querySummary(networkType, null, startMs, endMs)
+            // queryDetails (not querySummary) so each bucket carries its own
+            // start/end and can be prorated to the requested day window.
+            manager.queryDetails(networkType, null, startMs, endMs)
         } catch (e: RemoteException) {
             throw IllegalStateException("Statistik jaringan tidak bisa dibaca", e)
         } catch (e: SecurityException) {
@@ -214,7 +257,15 @@ object UsageRepository {
             val bucket = NetworkStats.Bucket()
             while (networkStats.hasNextBucket()) {
                 networkStats.getNextBucket(bucket)
-                val total = bucket.rxBytes.coerceAtLeast(0L) + bucket.txBytes.coerceAtLeast(0L)
+                val rawTotal = bucket.rxBytes.coerceAtLeast(0L) +
+                    bucket.txBytes.coerceAtLeast(0L)
+                val total = UsageBucketMath.prorateBytes(
+                    bytes = rawTotal,
+                    bucketStartMs = bucket.startTimeStamp,
+                    bucketEndMs = bucket.endTimeStamp,
+                    rangeStartMs = startMs,
+                    rangeEndMs = endMs,
+                )
                 if (total <= 0L) continue
                 val entry = byUid.getOrPut(bucket.uid) { LongArray(2) }
                 entry[index] += total

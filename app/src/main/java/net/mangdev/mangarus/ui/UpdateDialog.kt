@@ -137,6 +137,7 @@ fun UpdateDialog(
                                     .clip(CircleShape),
                                 color = MaterialTheme.colorScheme.primary,
                                 trackColor = MaterialTheme.colorScheme.surfaceContainer,
+                                drawStopIndicator = {},
                             )
                         } else {
                             LinearProgressIndicator(
