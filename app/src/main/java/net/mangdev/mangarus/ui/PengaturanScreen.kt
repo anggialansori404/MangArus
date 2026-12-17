@@ -54,6 +54,9 @@ fun PengaturanScreen(
     onSaveQuota: (quotaGb: Double, resetDay: Int) -> Unit,
     onRequestNotifPermission: () -> Unit,
     onOpenUsageSettings: () -> Unit,
+    onCheckForUpdate: () -> Unit,
+    updateCheckInFlight: Boolean,
+    onAutoUpdateCheckChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showQuotaDialog by remember { mutableStateOf(false) }
@@ -229,6 +232,41 @@ fun PengaturanScreen(
             actionLabel = "Izinkan",
             onAction = onRequestNotifPermission,
         )
+
+        SectionLabel("Pembaruan")
+        ToggleRow(
+            title = "Periksa pembaruan otomatis",
+            subtitle = "Cek versi baru saat aplikasi dibuka, unduh hanya bila Anda setuju",
+            checked = prefs.autoUpdateCheckEnabled,
+            onCheckedChange = onAutoUpdateCheckChange,
+        )
+        Hairline()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(enabled = !updateCheckInFlight) { onCheckForUpdate() }
+                .padding(vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Periksa pembaruan",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "Versi sekarang ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = if (updateCheckInFlight) "Memeriksa…" else "Periksa",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
 
         SectionLabel("Tentang")
         Row(

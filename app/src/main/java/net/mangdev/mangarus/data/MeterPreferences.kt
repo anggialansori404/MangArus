@@ -26,6 +26,7 @@ data class AppPreferences(
     /** Day of month the quota resets, 1..31 (clamped to month length). */
     val quotaResetDay: Int = 1,
     val quotaWarningsEnabled: Boolean = true,
+    val autoUpdateCheckEnabled: Boolean = true,
     /** Period key (period-start ISO date) of the last quota warning sent. */
     val lastQuotaWarningPeriod: String = "",
     /** Lowest threshold already warned in that period (20 or 5); 0 = none. */
@@ -46,6 +47,7 @@ class MeterPreferences(private val context: Context) {
             quotaGb = prefs[KEY_QUOTA_GB] ?: 0.0,
             quotaResetDay = (prefs[KEY_QUOTA_RESET_DAY] ?: 1).coerceIn(1, 31),
             quotaWarningsEnabled = prefs[KEY_QUOTA_WARNINGS_ENABLED] ?: true,
+            autoUpdateCheckEnabled = prefs[KEY_AUTO_UPDATE_CHECK_ENABLED] ?: true,
             lastQuotaWarningPeriod = prefs[KEY_LAST_QUOTA_WARNING_PERIOD] ?: "",
             lastQuotaWarningThreshold = prefs[KEY_LAST_QUOTA_WARNING_THRESHOLD] ?: 0,
         )
@@ -82,6 +84,10 @@ class MeterPreferences(private val context: Context) {
         context.dataStore.edit { it[KEY_QUOTA_WARNINGS_ENABLED] = enabled }
     }
 
+    suspend fun setAutoUpdateCheckEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_AUTO_UPDATE_CHECK_ENABLED] = enabled }
+    }
+
     suspend fun recordQuotaWarning(periodKey: String, threshold: Int) {
         context.dataStore.edit {
             it[KEY_LAST_QUOTA_WARNING_PERIOD] = periodKey
@@ -98,6 +104,7 @@ class MeterPreferences(private val context: Context) {
         private val KEY_QUOTA_GB = doublePreferencesKey("quota_gb")
         private val KEY_QUOTA_RESET_DAY = intPreferencesKey("quota_reset_day")
         private val KEY_QUOTA_WARNINGS_ENABLED = booleanPreferencesKey("quota_warnings_enabled")
+        private val KEY_AUTO_UPDATE_CHECK_ENABLED = booleanPreferencesKey("auto_update_check_enabled")
         private val KEY_LAST_QUOTA_WARNING_PERIOD = stringPreferencesKey("last_quota_warning_period")
         private val KEY_LAST_QUOTA_WARNING_THRESHOLD = intPreferencesKey("last_quota_warning_threshold")
     }

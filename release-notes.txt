@@ -1,5 +1,5 @@
-MangArus 0.2.0 (Stage 3 Pantau, Riwayat, Pengaturan)
-- Pantau: live speed + sparkline, today Wi-Fi/mobile usage, quota remaining with progress, honest permission state.
-- Riwayat: 7-day two-line chart (Wi-Fi blue, mobile teal) with peak label and totals, per-app breakdown for today.
-- Pengaturan: meter/status-bar/notification/screen-on toggles, editable quota + reset day, 20%/5% quota warnings, theme, permission status.
-- Expanding-pill navbar (Pantau/Riwayat/Pengaturan); notification line 2 now shows real today usage.
+MangArus 0.3.0 (OTA updates)
+- Pembaruan OTA dari rilis debug GitHub: cek otomatis saat aplikasi dibuka (bisa dimatikan di Pengaturan) dan cek manual di Pengaturan > Pembaruan.
+- Popup pembaruan menampilkan catatan rilis, tombol Unduh sekarang / Nanti — tidak ada unduhan tanpa persetujuan.
+- Progress bar unduhan dengan persen dan ukuran, bisa dibatalkan; selesai unduh langsung siap dipasang.
+- Termasuk Stage 3: Pantau, Riwayat 7 hari dua garis + per aplikasi, Pengaturan, navbar pill melebar, peringatan kuota 20%/5%.

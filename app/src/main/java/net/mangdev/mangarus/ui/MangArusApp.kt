@@ -43,10 +43,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import net.mangdev.mangarus.BuildConfig
 import net.mangdev.mangarus.data.AppPreferences
 import net.mangdev.mangarus.data.MeterPreferences
 import net.mangdev.mangarus.meter.MeterSnapshot
+import net.mangdev.mangarus.ota.ApkInstaller
+import net.mangdev.mangarus.ota.UpdateInfo
+import net.mangdev.mangarus.ota.UpdateLogic
+import net.mangdev.mangarus.ota.UpdateManager
 import net.mangdev.mangarus.meter.UsagePermissionHelper
 import net.mangdev.mangarus.service.MeterService
 import net.mangdev.mangarus.ui.components.MangIcon
@@ -81,6 +89,9 @@ fun MangArusApp(
     }
     var usageState by remember { mutableStateOf<UsageUiState>(UsageUiState.Loading) }
     var usageRefreshTick by remember { mutableStateOf(0) }
+    var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Hidden) }
+    var updateCheckInFlight by remember { mutableStateOf(false) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
 
     val notifLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -102,6 +113,91 @@ fun MangArusApp(
     fun openUsageSettings() {
         runCatching {
             context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        }
+    }
+
+    fun checkForUpdate(manual: Boolean) {
+        if (updateCheckInFlight || updateState is UpdateUiState.Downloading) return
+        updateCheckInFlight = true
+        scope.launch {
+            try {
+                val remote = UpdateManager.checkForUpdate()
+                when {
+                    UpdateLogic.isUpdateAvailable(BuildConfig.VERSION_CODE, remote) ->
+                        updateState = UpdateUiState.Available(remote)
+                    manual -> snackbarHostState.showSnackbar(
+                        "Sudah versi terbaru (${BuildConfig.VERSION_NAME}).",
+                    )
+                    else -> Unit
+                }
+            } catch (e: Exception) {
+                if (manual) {
+                    updateState = UpdateUiState.Failed(
+                        info = null,
+                        message = e.message ?: "Tidak bisa memeriksa pembaruan.",
+                    )
+                }
+            } finally {
+                updateCheckInFlight = false
+            }
+        }
+    }
+
+    fun startUpdateDownload(info: UpdateInfo) {
+        val abi = UpdateManager.deviceAbi()
+        if (abi == null) {
+            updateState = UpdateUiState.Failed(
+                info = null,
+                message = "Arsitektur perangkat ini tidak punya paket MangArus.",
+            )
+            return
+        }
+        updateState = UpdateUiState.Downloading(info, downloadedBytes = 0L, totalBytes = -1L)
+        downloadJob = scope.launch {
+            try {
+                val apk = UpdateManager.downloadApk(
+                    context = context,
+                    url = info.apkUrl(abi),
+                    fileName = info.apkFileName(abi),
+                ) { downloaded, total ->
+                    updateState = UpdateUiState.Downloading(info, downloaded, total)
+                }
+                updateState = UpdateUiState.Downloaded(info, apk)
+            } catch (e: CancellationException) {
+                updateState = UpdateUiState.Hidden
+            } catch (e: Exception) {
+                updateState = UpdateUiState.Failed(
+                    info = info,
+                    message = e.message ?: "Unduhan gagal, coba lagi.",
+                )
+            }
+        }
+    }
+
+    fun installUpdate(apk: java.io.File) {
+        if (!ApkInstaller.canInstall(context)) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    "Izinkan MangArus memasang aplikasi, lalu ketuk Pasang sekarang lagi.",
+                )
+            }
+            runCatching { ApkInstaller.openInstallPermissionSettings(context) }
+            return
+        }
+        runCatching { ApkInstaller.install(context, apk) }
+            .onFailure {
+                updateState = UpdateUiState.Failed(
+                    info = null,
+                    message = "Pemasang Android tidak bisa dibuka: ${it.message}",
+                )
+            }
+    }
+
+    // Auto-check once per cold open (silent when up to date or offline).
+    LaunchedEffect(prefs.autoUpdateCheckEnabled) {
+        if (prefs.autoUpdateCheckEnabled) {
+            delay(800)
+            checkForUpdate(manual = false)
         }
     }
 
@@ -245,11 +341,29 @@ fun MangArusApp(
                     },
                     onRequestNotifPermission = ::requestNotifPermission,
                     onOpenUsageSettings = ::openUsageSettings,
+                    onCheckForUpdate = { checkForUpdate(manual = true) },
+                    updateCheckInFlight = updateCheckInFlight,
+                    onAutoUpdateCheckChange = { enabled ->
+                        scope.launch { preferences.setAutoUpdateCheckEnabled(enabled) }
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
         }
     }
+
+    UpdateDialog(
+        state = updateState,
+        currentVersion = BuildConfig.VERSION_NAME,
+        onDownloadNow = ::startUpdateDownload,
+        onLater = { updateState = UpdateUiState.Hidden },
+        onCancelDownload = {
+            downloadJob?.cancel()
+            updateState = UpdateUiState.Hidden
+        },
+        onInstall = ::installUpdate,
+        onRetry = ::startUpdateDownload,
+    )
 }
 
 /**
