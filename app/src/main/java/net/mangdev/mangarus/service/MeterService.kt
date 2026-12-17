@@ -41,6 +41,7 @@ import net.mangdev.mangarus.meter.UsagePermissionHelper
 import net.mangdev.mangarus.usage.QuotaCalculator
 import net.mangdev.mangarus.usage.UsageFormatter
 import net.mangdev.mangarus.usage.UsageRepository
+import net.mangdev.mangarus.widget.WidgetUpdater
 import java.time.LocalDate
 
 /**
@@ -269,7 +270,9 @@ class MeterService : Service() {
         val upMbps = SpeedFormatter.bytesPerSecToMbps(upBps)
 
         refreshUsageAsync(force = false)
-        val indicator = stateMachine.update(downMbps, upMbps, nowElapsed)
+        val indicator = stateMachine.update(
+            downMbps, upMbps, nowElapsed, currentPrefs.statusBarUnit,
+        )
         MeterRepository.publishSample(
             downBytesPerSec = downBps,
             upBytesPerSec = upBps,
@@ -277,6 +280,28 @@ class MeterService : Service() {
             pausedScreenOff = false,
         )
         refreshNotificationIfNeeded(downMbps, upMbps, indicator)
+        maybeUpdateWidgets(downMbps, upMbps)
+    }
+
+    private var lastWidgetBucket: String? = null
+    private var lastWidgetUpdateMs: Long = 0L
+
+    /**
+     * Push widget updates only when the displayed value bucket changes and
+     * at most every 2 seconds, so home-screen widgets stay live without
+     * draining battery.
+     */
+    private fun maybeUpdateWidgets(downMbps: Double, upMbps: Double) {
+        val bucket = "${SpeedFormatter.formatDisplayMbps(downMbps)}|" +
+            "${SpeedFormatter.formatDisplayMbps(upMbps)}|${usageLine2 ?: ""}"
+        val now = System.currentTimeMillis()
+        if (bucket == lastWidgetBucket) return
+        if (now - lastWidgetUpdateMs < WIDGET_MIN_INTERVAL_MS) return
+        lastWidgetBucket = bucket
+        lastWidgetUpdateMs = now
+        serviceScope.launch {
+            runCatching { WidgetUpdater.updateAll(applicationContext) }
+        }
     }
 
     private fun refreshNotificationIfNeeded(
@@ -292,7 +317,8 @@ class MeterService : Service() {
             "STATIC"
         }
         val key = "$statusIconKey|${currentPrefs.persistentNotifEnabled}|" +
-            "${currentPrefs.statusBarIconSize}|${currentPrefs.statusBarHighPriority}|$line1|$line2"
+            "${currentPrefs.statusBarIconSize}|${currentPrefs.statusBarHighPriority}|" +
+            "${currentPrefs.statusBarUnit}|$line1|$line2"
         if (key == lastRenderedKey) return
 
         lastRenderedKey = key
@@ -507,6 +533,7 @@ class MeterService : Service() {
         const val NOTIFICATION_ID = 1001
         const val QUOTA_NOTIFICATION_ID = 1002
         private const val USAGE_REFRESH_INTERVAL_MS = 60L * 60L * 1000L
+        private const val WIDGET_MIN_INTERVAL_MS = 2_000L
         const val ACTION_STOP = "net.mangdev.mangarus.action.STOP_METER"
         private const val POLL_INTERVAL_MS = 1_000L
 

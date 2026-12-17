@@ -80,6 +80,7 @@ fun MangArusApp(
     prefs: AppPreferences,
     meterState: State<MeterSnapshot>,
     preferences: MeterPreferences,
+    initialDestinationOrdinal: Int = 0,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -88,7 +89,11 @@ fun MangArusApp(
 
     // Pager keeps neighbouring screens composed and preserves their scroll
     // positions, so menu switches slide instead of destroy/recreate.
-    val pagerState = rememberPagerState(pageCount = { Destination.entries.size })
+    val pagerState = rememberPagerState(
+        initialPage = initialDestinationOrdinal
+            .coerceIn(0, Destination.entries.size - 1),
+        pageCount = { Destination.entries.size },
+    )
     // NOTE: pagerState.targetPage is deliberately NOT read here. Reading it at
     // this level recomposed the whole Scaffold + all three pager screens on
     // every menu flip, mid-animation — that was the menu-switch lag. The
@@ -367,6 +372,9 @@ fun MangArusApp(
                     },
                     onStatusBarHighPriorityChange = { enabled ->
                         scope.launch { preferences.setStatusBarHighPriority(enabled) }
+                    },
+                    onStatusBarUnitChange = { unit ->
+                        scope.launch { preferences.setStatusBarUnit(unit) }
                     },
                     onPersistentNotifEnabledChange = { enabled ->
                         scope.launch { preferences.setPersistentNotifEnabled(enabled) }

@@ -28,13 +28,18 @@ class SpeedIndicatorStateMachine(
     private var challengerDirection: IndicatorDirection? = null
     private var challengerSinceMs: Long? = null
 
-    fun update(downMbps: Double, upMbps: Double, nowMs: Long): IndicatorOutput {
+    fun update(
+        downMbps: Double,
+        upMbps: Double,
+        nowMs: Long,
+        unit: SpeedUnit = SpeedUnit.MBPS,
+    ): IndicatorOutput {
         if (downMbps < IDLE_THRESHOLD_MBPS && upMbps < IDLE_THRESHOLD_MBPS) {
             resetChallenger()
             activeDominant = IndicatorDirection.DOWNLOAD
             return IndicatorOutput(
                 direction = IndicatorDirection.IDLE,
-                displayText = SpeedFormatter.formatStatusBarMbps(0.0),
+                displayText = SpeedFormatter.formatStatusBar(0.0, unit),
             )
         }
 
@@ -42,7 +47,7 @@ class SpeedIndicatorStateMachine(
             resetChallenger()
             return IndicatorOutput(
                 direction = IndicatorDirection.BALANCED,
-                displayText = SpeedFormatter.formatStatusBarMbps(downMbps + upMbps),
+                displayText = SpeedFormatter.formatStatusBar(downMbps + upMbps, unit),
             )
         }
 
@@ -53,7 +58,7 @@ class SpeedIndicatorStateMachine(
         }
         return IndicatorOutput(
             direction = currentDominant,
-            displayText = SpeedFormatter.formatStatusBarMbps(shownValue),
+            displayText = SpeedFormatter.formatStatusBar(shownValue, unit),
         )
     }
 

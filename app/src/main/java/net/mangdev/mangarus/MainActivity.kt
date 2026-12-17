@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val preferences = MeterPreferences(applicationContext)
+        val initialDestination = intent?.getIntExtra(EXTRA_DESTINATION, 0) ?: 0
         setContent {
             val prefs by preferences.preferences.collectAsState(initial = AppPreferences())
             // Pass the State itself down: reading .value here would recompose
@@ -28,8 +29,14 @@ class MainActivity : ComponentActivity() {
                     prefs = prefs,
                     meterState = meterState,
                     preferences = preferences,
+                    initialDestinationOrdinal = initialDestination,
                 )
             }
         }
     }
+
+    companion object {
+        const val EXTRA_DESTINATION = "net.mangdev.mangarus.extra.DESTINATION"
+    }
 }
+

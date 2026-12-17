@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MangArus</string>
+    <string name="widget_live_name">MangArus kecepatan</string>
+    <string name="widget_live_description">Kecepatan live dan pemakaian hari ini</string>
+    <string name="widget_quota_name">MangArus kuota</string>
+    <string name="widget_quota_description">Sisa kuota data seluler</string>
+    <string name="widget_speedtest_name">MangArus tes terakhir</string>
+    <string name="widget_speedtest_description">Hasil tes kecepatan terakhir</string>
 </resources>

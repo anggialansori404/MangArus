@@ -1,3 +1,4 @@
-MangArus 0.3.6 (angka status bar tidak gepeng lagi)
-- Ukuran Besar dan Sangat besar tidak lagi gepeng: kanvas ikon kini tetap, angka dibuat lebih tinggi dan ramping.
-- Ukuran angka dan prioritas ikon tinggi tetap bisa diatur di Pengaturan > Meter.
+MangArus 0.4.0 (Stage 4 widget + satuan angka)
+- Widget layar utama x3: kecepatan live + pemakaian hari ini (4x2), sisa kuota + progress (2x2), tes kecepatan terakhir (2x2). Ter-update dari layanan tanpa membuka aplikasi, mengikuti tema terang/gelap.
+- Satuan angka status bar bisa dipilih di Pengaturan > Meter: Mbps, MB/s, KB/s, atau Kbps.
+- Termasuk perbaikan angka gepeng di ukuran besar.

@@ -184,3 +184,28 @@ class UsageBucketMathTest {
         )
     }
 }
+
+class SpeedUnitFormatterTest {
+
+    @org.junit.Test
+    fun statusBar_unitsConvertAndCompact() {
+        val f = net.mangdev.mangarus.meter.SpeedFormatter
+        val u = net.mangdev.mangarus.meter.SpeedUnit::class
+        org.junit.Assert.assertEquals(
+            "53", f.formatStatusBar(53.0, net.mangdev.mangarus.meter.SpeedUnit.MBPS),
+        )
+        org.junit.Assert.assertEquals(
+            "6,6", f.formatStatusBar(53.0, net.mangdev.mangarus.meter.SpeedUnit.MB_PER_SEC),
+        )
+        org.junit.Assert.assertEquals(
+            "6,6k", f.formatStatusBar(53.0, net.mangdev.mangarus.meter.SpeedUnit.KB_PER_SEC),
+        )
+        org.junit.Assert.assertEquals(
+            "53k", f.formatStatusBar(53.0, net.mangdev.mangarus.meter.SpeedUnit.KBPS),
+        )
+        org.junit.Assert.assertEquals(
+            "0,0", f.formatStatusBar(0.0, net.mangdev.mangarus.meter.SpeedUnit.KB_PER_SEC),
+        )
+        org.junit.Assert.assertNotNull(u)
+    }
+}

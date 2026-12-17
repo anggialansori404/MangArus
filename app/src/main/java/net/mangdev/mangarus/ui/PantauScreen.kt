@@ -70,7 +70,11 @@ fun PantauScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        LiveSpeedSection(meterState = meterState, isActive = isActive)
+        LiveSpeedSection(
+            meterState = meterState,
+            isActive = isActive,
+            unitLabel = prefs.statusBarUnit.label,
+        )
 
         if (!hasNotifPermission) {
             Surface(
@@ -233,7 +237,11 @@ fun PantauScreen(
  * the screen (and the other pager pages) never recompose on a tick.
  */
 @Composable
-private fun LiveSpeedSection(meterState: State<MeterSnapshot>, isActive: Boolean) {
+private fun LiveSpeedSection(
+    meterState: State<MeterSnapshot>,
+    isActive: Boolean,
+    unitLabel: String,
+) {
     // While another menu is showing, do not read the 1-second tick at all:
     // the pager keeps this page composed, and ticking offscreen stole frames
     // from the menu swipe. The last seen snapshot stays on screen.
@@ -279,7 +287,7 @@ private fun LiveSpeedSection(meterState: State<MeterSnapshot>, isActive: Boolean
     }
     Text(
         text = "Turun · Naik ${SpeedFormatter.formatDisplayMbps(meter.upMbps)} Mbps · " +
-            "Status bar: $symbol ${meter.statusBarText}",
+            "Status bar: $symbol ${meter.statusBarText} $unitLabel",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.primary,
     )

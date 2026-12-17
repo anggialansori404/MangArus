@@ -9,10 +9,12 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import net.mangdev.mangarus.meter.SpeedUnit
 import net.mangdev.mangarus.ui.theme.ThemeMode
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "mangarus_prefs")
@@ -31,6 +33,11 @@ data class AppPreferences(
     val statusBarIconSize: StatusBarIconSize = StatusBarIconSize.BESAR,
     /** High-importance channel so the icon ranks first among app icons. */
     val statusBarHighPriority: Boolean = true,
+    val statusBarUnit: SpeedUnit = SpeedUnit.MBPS,
+    /** Last speedtest result for the widget; 0 timestamp = never tested. */
+    val lastSpeedtestDownMbps: Double = 0.0,
+    val lastSpeedtestUpMbps: Double = 0.0,
+    val lastSpeedtestAtMs: Long = 0L,
     val persistentNotifEnabled: Boolean = true,
     val screenOnOnly: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -56,6 +63,12 @@ class MeterPreferences(private val context: Context) {
                 StatusBarIconSize.entries.firstOrNull { it.name == raw }
             } ?: StatusBarIconSize.BESAR,
             statusBarHighPriority = prefs[KEY_STATUS_BAR_HIGH_PRIORITY] ?: true,
+            statusBarUnit = prefs[KEY_STATUS_BAR_UNIT]?.let { raw ->
+                SpeedUnit.entries.firstOrNull { it.name == raw }
+            } ?: SpeedUnit.MBPS,
+            lastSpeedtestDownMbps = prefs[KEY_LAST_SPEEDTEST_DOWN] ?: 0.0,
+            lastSpeedtestUpMbps = prefs[KEY_LAST_SPEEDTEST_UP] ?: 0.0,
+            lastSpeedtestAtMs = prefs[KEY_LAST_SPEEDTEST_AT] ?: 0L,
             persistentNotifEnabled = prefs[KEY_PERSISTENT_NOTIF_ENABLED] ?: true,
             screenOnOnly = prefs[KEY_SCREEN_ON_ONLY] ?: true,
             themeMode = prefs[KEY_THEME_MODE]?.let { raw ->
@@ -84,6 +97,18 @@ class MeterPreferences(private val context: Context) {
 
     suspend fun setStatusBarHighPriority(enabled: Boolean) {
         context.dataStore.edit { it[KEY_STATUS_BAR_HIGH_PRIORITY] = enabled }
+    }
+
+    suspend fun setStatusBarUnit(unit: SpeedUnit) {
+        context.dataStore.edit { it[KEY_STATUS_BAR_UNIT] = unit.name }
+    }
+
+    suspend fun recordSpeedtest(downMbps: Double, upMbps: Double, atMs: Long) {
+        context.dataStore.edit {
+            it[KEY_LAST_SPEEDTEST_DOWN] = downMbps
+            it[KEY_LAST_SPEEDTEST_UP] = upMbps
+            it[KEY_LAST_SPEEDTEST_AT] = atMs
+        }
     }
 
     suspend fun setPersistentNotifEnabled(enabled: Boolean) {
@@ -126,6 +151,10 @@ class MeterPreferences(private val context: Context) {
         private val KEY_STATUS_BAR_ICON_SIZE = stringPreferencesKey("status_bar_icon_size")
         private val KEY_STATUS_BAR_HIGH_PRIORITY =
             booleanPreferencesKey("status_bar_high_priority")
+        private val KEY_STATUS_BAR_UNIT = stringPreferencesKey("status_bar_unit")
+        private val KEY_LAST_SPEEDTEST_DOWN = doublePreferencesKey("last_speedtest_down")
+        private val KEY_LAST_SPEEDTEST_UP = doublePreferencesKey("last_speedtest_up")
+        private val KEY_LAST_SPEEDTEST_AT = longPreferencesKey("last_speedtest_at")
         private val KEY_PERSISTENT_NOTIF_ENABLED = booleanPreferencesKey("persistent_notif_enabled")
         private val KEY_SCREEN_ON_ONLY = booleanPreferencesKey("screen_on_only")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")

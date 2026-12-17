@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import net.mangdev.mangarus.BuildConfig
 import net.mangdev.mangarus.data.AppPreferences
 import net.mangdev.mangarus.data.StatusBarIconSize
+import net.mangdev.mangarus.meter.SpeedUnit
 import net.mangdev.mangarus.ui.components.Hairline
 import net.mangdev.mangarus.ui.components.ScreenHeader
 import net.mangdev.mangarus.ui.components.SectionLabel
@@ -54,6 +55,7 @@ fun PengaturanScreen(
     onStatusBarEnabledChange: (Boolean) -> Unit,
     onStatusBarIconSizeChange: (StatusBarIconSize) -> Unit,
     onStatusBarHighPriorityChange: (Boolean) -> Unit,
+    onStatusBarUnitChange: (SpeedUnit) -> Unit,
     onPersistentNotifEnabledChange: (Boolean) -> Unit,
     onScreenOnOnlyChange: (Boolean) -> Unit,
     onQuotaWarningsEnabledChange: (Boolean) -> Unit,
@@ -136,6 +138,29 @@ fun PengaturanScreen(
                         selected = prefs.statusBarIconSize == size,
                         onClick = { onStatusBarIconSizeChange(size) },
                         label = { Text(size.label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "Satuan angka",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SpeedUnit.entries.forEach { unit ->
+                    FilterChip(
+                        selected = prefs.statusBarUnit == unit,
+                        onClick = { onStatusBarUnitChange(unit) },
+                        label = { Text(unit.label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
