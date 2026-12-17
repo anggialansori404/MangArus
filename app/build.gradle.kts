@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "0.3.3"
+        versionName = "0.3.4"
     }
 
     signingConfigs {
@@ -39,6 +39,16 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
+            // Optimized debug: this build is the daily driver (OTA channel
+            // debug, same signer), and unoptimized Compose is visibly laggy
+            // on menu/tab transitions. R8 minify + resource shrink, still
+            // debuggable and debug-signed.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             // OTA channel follows the signer: debug builds update from the
             // debug channel, release builds from the release channel.
             buildConfigField("String", "UPDATE_CHANNEL", "\"debug\"")

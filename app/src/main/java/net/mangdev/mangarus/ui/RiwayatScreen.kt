@@ -4,8 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -28,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -104,11 +101,10 @@ fun RiwayatScreen(
                 AnimatedContent(
                     targetState = tab,
                     transitionSpec = {
-                        (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 10 })
-                            .togetherWith(
-                                fadeOut(tween(160)) +
-                                    slideOutHorizontally(tween(160)) { -it / 10 },
-                            )
+                        // Fade only, and no size animation: animating the
+                        // content height inside the scroll column relaid out
+                        // the whole screen every frame (tab-switch lag).
+                        (fadeIn(tween(160)) togetherWith fadeOut(tween(160))) using null
                     },
                     label = "riwayatTab",
                 ) { currentTab ->

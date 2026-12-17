@@ -20,8 +20,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +62,7 @@ fun PantauScreen(
     onRetryUsage: () -> Unit,
     onOpenSettingsTab: () -> Unit,
     onSpeedTestClick: () -> Unit,
+    isActive: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -65,7 +70,7 @@ fun PantauScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        LiveSpeedSection(meterState = meterState)
+        LiveSpeedSection(meterState = meterState, isActive = isActive)
 
         if (!hasNotifPermission) {
             Surface(
@@ -228,8 +233,15 @@ fun PantauScreen(
  * the screen (and the other pager pages) never recompose on a tick.
  */
 @Composable
-private fun LiveSpeedSection(meterState: State<MeterSnapshot>) {
-    val meter = meterState.value
+private fun LiveSpeedSection(meterState: State<MeterSnapshot>, isActive: Boolean) {
+    // While another menu is showing, do not read the 1-second tick at all:
+    // the pager keeps this page composed, and ticking offscreen stole frames
+    // from the menu swipe. The last seen snapshot stays on screen.
+    var lastMeter by remember { mutableStateOf(meterState.value) }
+    val meter = if (isActive) meterState.value else lastMeter
+    SideEffect {
+        if (isActive) lastMeter = meter
+    }
     ScreenHeader(
         title = "MangArus",
         subtitle = when {

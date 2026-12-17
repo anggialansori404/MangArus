@@ -8,7 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -90,14 +89,18 @@ fun MangArusApp(
     // Pager keeps neighbouring screens composed and preserves their scroll
     // positions, so menu switches slide instead of destroy/recreate.
     val pagerState = rememberPagerState(pageCount = { Destination.entries.size })
-    val destination = Destination.entries[pagerState.targetPage]
-
-    fun goToDestination(item: Destination) {
-        scope.launch {
-            pagerState.animateScrollToPage(
-                page = item.ordinal,
-                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-            )
+    // NOTE: pagerState.targetPage is deliberately NOT read here. Reading it at
+    // this level recomposed the whole Scaffold + all three pager screens on
+    // every menu flip, mid-animation — that was the menu-switch lag. The
+    // navbar reads it in its own scope instead.
+    val goToDestination: (Destination) -> Unit = remember(scope, pagerState) {
+        { item ->
+            scope.launch {
+                pagerState.animateScrollToPage(
+                    page = item.ordinal,
+                    animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+                )
+            }
         }
     }
     var hasNotifPermission by remember {
@@ -284,13 +287,32 @@ fun MangArusApp(
         }
     }
 
+    val onRetryUsage: () -> Unit = remember {
+        {
+            UsageRepository.invalidate()
+            usageRefreshTick++
+        }
+    }
+    val onOpenSettingsTab: () -> Unit = remember(goToDestination) {
+        { goToDestination(Destination.PENGATURAN) }
+    }
+    val onSpeedTestClick: () -> Unit = remember(scope, snackbarHostState) {
+        {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    "Tes kecepatan hadir di tahap berikutnya.",
+                )
+            }
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             ExpandingPillNavBar(
-                destination = destination,
-                onSelect = ::goToDestination,
+                pagerState = pagerState,
+                onSelect = goToDestination,
             )
         },
     ) { innerPadding ->
@@ -309,28 +331,17 @@ fun MangArusApp(
                     hasNotifPermission = hasNotifPermission,
                     onRequestNotifPermission = ::requestNotifPermission,
                     onOpenUsageSettings = ::openUsageSettings,
-                    onRetryUsage = {
-                        UsageRepository.invalidate()
-                        usageRefreshTick++
-                    },
-                    onOpenSettingsTab = { goToDestination(Destination.PENGATURAN) },
-                    onSpeedTestClick = {
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                "Tes kecepatan hadir di tahap berikutnya.",
-                            )
-                        }
-                    },
+                    isActive = pagerState.targetPage == Destination.PANTAU.ordinal,
+                    onRetryUsage = onRetryUsage,
+                    onOpenSettingsTab = onOpenSettingsTab,
+                    onSpeedTestClick = onSpeedTestClick,
                     modifier = Modifier.fillMaxSize(),
                 )
 
                 Destination.RIWAYAT -> RiwayatScreen(
                     usageState = usageState,
                     onOpenUsageSettings = ::openUsageSettings,
-                    onRetryUsage = {
-                        UsageRepository.invalidate()
-                        usageRefreshTick++
-                    },
+                    onRetryUsage = onRetryUsage,
                     modifier = Modifier.fillMaxSize(),
                 )
 
@@ -404,9 +415,11 @@ fun MangArusApp(
  */
 @Composable
 private fun ExpandingPillNavBar(
-    destination: Destination,
+    pagerState: androidx.compose.foundation.pager.PagerState,
     onSelect: (Destination) -> Unit,
 ) {
+    // Read here so only the navbar recomposes when the target page flips.
+    val destination = Destination.entries[pagerState.targetPage]
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -441,12 +454,6 @@ private fun ExpandingPillNavBar(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(containerColor)
-                        .animateContentSize(
-                            animationSpec = tween(
-                                durationMillis = 320,
-                                easing = FastOutSlowInEasing,
-                            ),
-                        )
                         .clickable { onSelect(item) }
                         .padding(horizontal = 18.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
