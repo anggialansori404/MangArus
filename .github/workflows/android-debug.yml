@@ -95,14 +95,5 @@ jobs:
           VERSION: ${{ steps.pkg.outputs.version }}
         run: |
           set -euo pipefail
-          git tag -f debug
-          git push -f origin debug
-          if gh release view debug >/dev/null 2>&1; then
-            for asset in $(gh release view debug --json assets -q '.assets[].name'); do
-              gh release delete-asset debug "$asset" -y
-            done
-            gh release edit debug --prerelease --title "Debug build (${VERSION})" --notes-file release-notes.txt
-            gh release upload debug dist/* --clobber
-          else
-            gh release create debug dist/* --prerelease --title "Debug build (${VERSION})" --notes-file release-notes.txt
-          fi
+          gh release delete debug --cleanup-tag --yes || true
+          gh release create debug dist/* --prerelease --target "$GITHUB_SHA" --title "Debug build (${VERSION})" --notes-file release-notes.txt
