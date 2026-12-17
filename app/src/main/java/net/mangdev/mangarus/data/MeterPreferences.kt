@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +21,15 @@ data class AppPreferences(
     val persistentNotifEnabled: Boolean = true,
     val screenOnOnly: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Manual mobile-data quota in GB. 0.0 means the user has not set one. */
+    val quotaGb: Double = 0.0,
+    /** Day of month the quota resets, 1..31 (clamped to month length). */
+    val quotaResetDay: Int = 1,
+    val quotaWarningsEnabled: Boolean = true,
+    /** Period key (period-start ISO date) of the last quota warning sent. */
+    val lastQuotaWarningPeriod: String = "",
+    /** Lowest threshold already warned in that period (20 or 5); 0 = none. */
+    val lastQuotaWarningThreshold: Int = 0,
 )
 
 class MeterPreferences(private val context: Context) {
@@ -32,6 +43,11 @@ class MeterPreferences(private val context: Context) {
             themeMode = prefs[KEY_THEME_MODE]?.let { raw ->
                 ThemeMode.entries.firstOrNull { it.name == raw }
             } ?: ThemeMode.SYSTEM,
+            quotaGb = prefs[KEY_QUOTA_GB] ?: 0.0,
+            quotaResetDay = (prefs[KEY_QUOTA_RESET_DAY] ?: 1).coerceIn(1, 31),
+            quotaWarningsEnabled = prefs[KEY_QUOTA_WARNINGS_ENABLED] ?: true,
+            lastQuotaWarningPeriod = prefs[KEY_LAST_QUOTA_WARNING_PERIOD] ?: "",
+            lastQuotaWarningThreshold = prefs[KEY_LAST_QUOTA_WARNING_THRESHOLD] ?: 0,
         )
     }
 
@@ -55,11 +71,34 @@ class MeterPreferences(private val context: Context) {
         context.dataStore.edit { it[KEY_THEME_MODE] = mode.name }
     }
 
+    suspend fun setQuota(quotaGb: Double, resetDay: Int) {
+        context.dataStore.edit {
+            it[KEY_QUOTA_GB] = quotaGb.coerceAtLeast(0.0)
+            it[KEY_QUOTA_RESET_DAY] = resetDay.coerceIn(1, 31)
+        }
+    }
+
+    suspend fun setQuotaWarningsEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_QUOTA_WARNINGS_ENABLED] = enabled }
+    }
+
+    suspend fun recordQuotaWarning(periodKey: String, threshold: Int) {
+        context.dataStore.edit {
+            it[KEY_LAST_QUOTA_WARNING_PERIOD] = periodKey
+            it[KEY_LAST_QUOTA_WARNING_THRESHOLD] = threshold
+        }
+    }
+
     companion object {
         private val KEY_METER_ENABLED = booleanPreferencesKey("meter_enabled")
         private val KEY_STATUS_BAR_ENABLED = booleanPreferencesKey("status_bar_enabled")
         private val KEY_PERSISTENT_NOTIF_ENABLED = booleanPreferencesKey("persistent_notif_enabled")
         private val KEY_SCREEN_ON_ONLY = booleanPreferencesKey("screen_on_only")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        private val KEY_QUOTA_GB = doublePreferencesKey("quota_gb")
+        private val KEY_QUOTA_RESET_DAY = intPreferencesKey("quota_reset_day")
+        private val KEY_QUOTA_WARNINGS_ENABLED = booleanPreferencesKey("quota_warnings_enabled")
+        private val KEY_LAST_QUOTA_WARNING_PERIOD = stringPreferencesKey("last_quota_warning_period")
+        private val KEY_LAST_QUOTA_WARNING_THRESHOLD = intPreferencesKey("last_quota_warning_threshold")
     }
 }

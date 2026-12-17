@@ -38,6 +38,10 @@ import net.mangdev.mangarus.meter.SpeedFormatter
 import net.mangdev.mangarus.meter.SpeedIndicatorStateMachine
 import net.mangdev.mangarus.meter.StatusBarIconRenderer
 import net.mangdev.mangarus.meter.UsagePermissionHelper
+import net.mangdev.mangarus.usage.QuotaCalculator
+import net.mangdev.mangarus.usage.UsageFormatter
+import net.mangdev.mangarus.usage.UsageRepository
+import java.time.LocalDate
 
 /**
  * Lightweight foreground service polling TrafficStats once per second (screen-on by default)
@@ -68,6 +72,18 @@ class MeterService : Service() {
     private var prevSampleElapsedMs = 0L
     private var lastRenderedKey: String? = null
     private var isPolling = false
+
+    @Volatile
+    private var usageLine2: String? = null
+
+    @Volatile
+    private var lastUsageRefreshMs = 0L
+
+    @Volatile
+    private var usageRefreshInFlight = false
+
+    @Volatile
+    private var lastQuotaKey: String? = null
 
     private val contentPendingIntent: PendingIntent by lazy {
         val intent = Intent(this, MainActivity::class.java).apply {
@@ -114,7 +130,7 @@ class MeterService : Service() {
         preferences = MeterPreferences(applicationContext)
 
         isScreenOn = powerManager.isInteractive
-        createNotificationChannel()
+        createNotificationChannels()
 
         meterThread = HandlerThread("MangArusMeter", Process.THREAD_PRIORITY_BACKGROUND).apply {
             start()
@@ -133,6 +149,13 @@ class MeterService : Service() {
                 if (!prefs.meterEnabled) {
                     stopSelfSafely()
                     return@collectLatest
+                }
+                val quotaKey = "${prefs.quotaGb}|${prefs.quotaResetDay}|${prefs.quotaWarningsEnabled}"
+                if (quotaKey != lastQuotaKey) {
+                    val first = lastQuotaKey == null
+                    lastQuotaKey = quotaKey
+                    if (!first) UsageRepository.invalidate()
+                    refreshUsageAsync(force = true)
                 }
                 meterHandler.post {
                     handleScreenStateChanged()
@@ -191,6 +214,7 @@ class MeterService : Service() {
         if (shouldPollNow()) {
             if (!isPolling) {
                 isPolling = true
+                refreshUsageAsync(force = false)
                 resetTrafficBaseline()
                 stateMachine.reset()
                 MeterRepository.setPausedScreenOff(false)
@@ -244,6 +268,7 @@ class MeterService : Service() {
         val downMbps = SpeedFormatter.bytesPerSecToMbps(downBps)
         val upMbps = SpeedFormatter.bytesPerSecToMbps(upBps)
 
+        refreshUsageAsync(force = false)
         val indicator = stateMachine.update(downMbps, upMbps, nowElapsed)
         MeterRepository.publishSample(
             downBytesPerSec = downBps,
@@ -266,7 +291,7 @@ class MeterService : Service() {
         } else {
             "STATIC"
         }
-        val key = "$statusIconKey|$line1|$line2"
+        val key = "$statusIconKey|${currentPrefs.persistentNotifEnabled}|$line1|$line2"
         if (key == lastRenderedKey) return
 
         lastRenderedKey = key
@@ -282,14 +307,21 @@ class MeterService : Service() {
         val line1 = formatNotificationLine1(downMbps, upMbps)
         val line2 = formatNotificationLine2()
 
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+        val channelId = if (currentPrefs.persistentNotifEnabled) CHANNEL_ID else CHANNEL_MINIMAL_ID
+        val builder = NotificationCompat.Builder(this, channelId)
             .setContentTitle(line1)
             .setContentText(line2)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setShowWhen(false)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(
+                if (currentPrefs.persistentNotifEnabled) {
+                    NotificationCompat.PRIORITY_LOW
+                } else {
+                    NotificationCompat.PRIORITY_MIN
+                },
+            )
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(contentPendingIntent)
@@ -311,16 +343,93 @@ class MeterService : Service() {
     }
 
     private fun formatNotificationLine2(): String {
-        // Honest Stage 2 status until Stage 3 implements NetworkStatsManager usage totals
-        return if (UsagePermissionHelper.hasUsageStatsPermission(this)) {
-            "Pemakaian hari ini: segera hadir"
-        } else {
-            "Izin akses penggunaan belum aktif"
+        if (!UsagePermissionHelper.hasUsageStatsPermission(this)) {
+            return "Izin akses penggunaan belum aktif"
+        }
+        return usageLine2 ?: "Pemakaian hari ini: memuat…"
+    }
+
+    /**
+     * Refreshes today-usage totals and checks quota warnings at most once an
+     * hour (the repository caches too), never on the per-second poll path.
+     */
+    private fun refreshUsageAsync(force: Boolean) {
+        val now = System.currentTimeMillis()
+        if (usageRefreshInFlight) return
+        if (!force && now - lastUsageRefreshMs < USAGE_REFRESH_INTERVAL_MS) return
+        if (!UsagePermissionHelper.hasUsageStatsPermission(this)) {
+            usageLine2 = null
+            lastUsageRefreshMs = now
+            return
+        }
+        usageRefreshInFlight = true
+        lastUsageRefreshMs = now
+        serviceScope.launch {
+            try {
+                val prefs = currentPrefs
+                val periodStart = QuotaCalculator.periodStart(LocalDate.now(), prefs.quotaResetDay)
+                val snapshot = UsageRepository.getUsage(
+                    context = applicationContext,
+                    periodStart = periodStart,
+                    forceRefresh = force,
+                )
+                if (snapshot != null) {
+                    usageLine2 = "Wi-Fi ${UsageFormatter.formatBytes(snapshot.todayWifiBytes)} · " +
+                        "Data ${UsageFormatter.formatBytes(snapshot.todayMobileBytes)} hari ini"
+                    checkQuotaWarning(prefs, periodStart, snapshot.mobileSincePeriodStartBytes)
+                }
+            } catch (e: Exception) {
+                usageLine2 = "Pemakaian hari ini belum bisa dibaca"
+            } finally {
+                usageRefreshInFlight = false
+                meterHandler.post {
+                    val state = MeterRepository.state.value
+                    refreshNotificationIfNeeded(
+                        downMbps = state.downMbps,
+                        upMbps = state.upMbps,
+                        indicator = IndicatorOutput(state.direction, state.statusBarText),
+                    )
+                }
+            }
         }
     }
 
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
+    private suspend fun checkQuotaWarning(
+        prefs: AppPreferences,
+        periodStart: LocalDate,
+        mobileUsedBytes: Long,
+    ) {
+        val periodKey = QuotaCalculator.periodKey(periodStart)
+        val threshold = QuotaCalculator.warningThresholdToNotify(
+            quotaGb = prefs.quotaGb,
+            usedBytes = mobileUsedBytes,
+            warningsEnabled = prefs.quotaWarningsEnabled,
+            currentPeriodKey = periodKey,
+            lastWarnedPeriodKey = prefs.lastQuotaWarningPeriod,
+            lastWarnedThreshold = prefs.lastQuotaWarningThreshold,
+        ) ?: return
+        // Do not consume the once-per-period warning if it cannot be shown.
+        if (!UsagePermissionHelper.hasNotificationPermission(this)) return
+
+        val remaining = QuotaCalculator.remainingBytes(prefs.quotaGb, mobileUsedBytes)
+        val notification = NotificationCompat.Builder(this, CHANNEL_QUOTA_ID)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle("Kuota tersisa $threshold%")
+            .setContentText(
+                "Sisa ${UsageFormatter.formatBytes(remaining)} dari " +
+                    "${UsageFormatter.formatQuotaGb(prefs.quotaGb)} · reset tanggal ${prefs.quotaResetDay}",
+            )
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(contentPendingIntent)
+            .build()
+        notificationManager.notify(QUOTA_NOTIFICATION_ID, notification)
+        preferences.recordQuotaWarning(periodKey, threshold)
+    }
+
+    private fun createNotificationChannels() {
+        val meterChannel = NotificationChannel(
             CHANNEL_ID,
             "Meter kecepatan",
             NotificationManager.IMPORTANCE_LOW,
@@ -331,7 +440,30 @@ class MeterService : Service() {
             enableVibration(false)
             setSound(null, null)
         }
-        notificationManager.createNotificationChannel(channel)
+        // Android requires a notification for a foreground service; when the
+        // persistent notification toggle is off this minimal channel is used.
+        val minimalChannel = NotificationChannel(
+            CHANNEL_MINIMAL_ID,
+            "Meter kecepatan (minimal)",
+            NotificationManager.IMPORTANCE_MIN,
+        ).apply {
+            description = "Notifikasi layanan latar yang diminimalkan"
+            setShowBadge(false)
+            enableLights(false)
+            enableVibration(false)
+            setSound(null, null)
+        }
+        val quotaChannel = NotificationChannel(
+            CHANNEL_QUOTA_ID,
+            "Peringatan kuota",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "Peringatan saat kuota data tersisa 20% dan 5%"
+            setShowBadge(true)
+        }
+        notificationManager.createNotificationChannel(meterChannel)
+        notificationManager.createNotificationChannel(minimalChannel)
+        notificationManager.createNotificationChannel(quotaChannel)
     }
 
     private fun stopSelfSafely() {
@@ -341,7 +473,11 @@ class MeterService : Service() {
 
     companion object {
         const val CHANNEL_ID = "mangarus_meter"
+        const val CHANNEL_MINIMAL_ID = "mangarus_meter_minimal"
+        const val CHANNEL_QUOTA_ID = "mangarus_quota"
         const val NOTIFICATION_ID = 1001
+        const val QUOTA_NOTIFICATION_ID = 1002
+        private const val USAGE_REFRESH_INTERVAL_MS = 60L * 60L * 1000L
         const val ACTION_STOP = "net.mangdev.mangarus.action.STOP_METER"
         private const val POLL_INTERVAL_MS = 1_000L
 

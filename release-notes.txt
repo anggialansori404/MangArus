@@ -1,4 +1,5 @@
-MangArus 0.1.0 (Stage 2 meter service)
-- Meter foreground service (specialUse, zero wakelock) with 1s TrafficStats polling while screen is on.
-- Dynamic status-bar bitmap indicator (download/upload arrows, >20% for 2s hysteresis, balanced disc + total, idle 0,0).
-- Redraw-guarded 2-line persistent notification, boot receiver, and Stage 2 live meter toggles.
+MangArus 0.2.0 (Stage 3 Pantau, Riwayat, Pengaturan)
+- Pantau: live speed + sparkline, today Wi-Fi/mobile usage, quota remaining with progress, honest permission state.
+- Riwayat: 7-day two-line chart (Wi-Fi blue, mobile teal) with peak label and totals, per-app breakdown for today.
+- Pengaturan: meter/status-bar/notification/screen-on toggles, editable quota + reset day, 20%/5% quota warnings, theme, permission status.
+- Expanding-pill navbar (Pantau/Riwayat/Pengaturan); notification line 2 now shows real today usage.

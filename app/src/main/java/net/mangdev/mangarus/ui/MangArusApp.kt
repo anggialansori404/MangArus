@@ -1,0 +1,321 @@
+package net.mangdev.mangarus.ui
+
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.launch
+import net.mangdev.mangarus.data.AppPreferences
+import net.mangdev.mangarus.data.MeterPreferences
+import net.mangdev.mangarus.meter.MeterSnapshot
+import net.mangdev.mangarus.meter.UsagePermissionHelper
+import net.mangdev.mangarus.service.MeterService
+import net.mangdev.mangarus.ui.components.MangIcon
+import net.mangdev.mangarus.ui.components.MangIconView
+import net.mangdev.mangarus.usage.QuotaCalculator
+import net.mangdev.mangarus.usage.UsageRepository
+import java.time.LocalDate
+
+enum class Destination(val label: String, val icon: MangIcon) {
+    PANTAU("Pantau", MangIcon.GAUGE),
+    RIWAYAT("Riwayat", MangIcon.HISTORY),
+    PENGATURAN("Pengaturan", MangIcon.SETTINGS),
+}
+
+@Composable
+fun MangArusApp(
+    prefs: AppPreferences,
+    meter: MeterSnapshot,
+    preferences: MeterPreferences,
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var destination by remember { mutableStateOf(Destination.PANTAU) }
+    var hasNotifPermission by remember {
+        mutableStateOf(UsagePermissionHelper.hasNotificationPermission(context))
+    }
+    var hasUsagePermission by remember {
+        mutableStateOf(UsagePermissionHelper.hasUsageStatsPermission(context))
+    }
+    var usageState by remember { mutableStateOf<UsageUiState>(UsageUiState.Loading) }
+    var usageRefreshTick by remember { mutableStateOf(0) }
+
+    val notifLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasNotifPermission = granted
+        if (granted && prefs.meterEnabled) {
+            runCatching { MeterService.start(context) }
+        }
+    }
+
+    fun requestNotifPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            hasNotifPermission = true
+        }
+    }
+
+    fun openUsageSettings() {
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        }
+    }
+
+    // Recheck permissions whenever we return from Settings.
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasNotifPermission = UsagePermissionHelper.hasNotificationPermission(context)
+                val usageGranted = UsagePermissionHelper.hasUsageStatsPermission(context)
+                if (usageGranted != hasUsagePermission) {
+                    hasUsagePermission = usageGranted
+                    UsageRepository.invalidate()
+                }
+                usageRefreshTick++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Keep the meter service in sync with the master toggle.
+    LaunchedEffect(prefs.meterEnabled, hasNotifPermission) {
+        if (prefs.meterEnabled && hasNotifPermission && !meter.isServiceRunning) {
+            runCatching { MeterService.start(context) }
+        } else if (!prefs.meterEnabled && meter.isServiceRunning) {
+            MeterService.stop(context)
+        }
+    }
+
+    // Usage loads on open / resume / quota change; the repository caches and
+    // rate-limits, so tab switches do not hammer NetworkStatsManager.
+    LaunchedEffect(destination, usageRefreshTick, prefs.quotaResetDay, hasUsagePermission) {
+        if (!hasUsagePermission) {
+            usageState = UsageUiState.NoPermission
+            return@LaunchedEffect
+        }
+        if (usageState !is UsageUiState.Loaded) {
+            usageState = UsageUiState.Loading
+        }
+        val periodStart = QuotaCalculator.periodStart(LocalDate.now(), prefs.quotaResetDay)
+        usageState = try {
+            val snapshot = UsageRepository.getUsage(
+                context = context,
+                periodStart = periodStart,
+                forceRefresh = usageRefreshTick > 0,
+            )
+            if (snapshot == null) {
+                hasUsagePermission = false
+                UsageUiState.NoPermission
+            } else {
+                UsageUiState.Loaded(snapshot)
+            }
+        } catch (e: Exception) {
+            UsageUiState.Error(e.message ?: "Statistik jaringan tidak bisa dibaca.")
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            ExpandingPillNavBar(
+                destination = destination,
+                onSelect = { destination = it },
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            when (destination) {
+                Destination.PANTAU -> PantauScreen(
+                    prefs = prefs,
+                    meter = meter,
+                    usageState = usageState,
+                    hasNotifPermission = hasNotifPermission,
+                    onRequestNotifPermission = ::requestNotifPermission,
+                    onOpenUsageSettings = ::openUsageSettings,
+                    onRetryUsage = {
+                        UsageRepository.invalidate()
+                        usageRefreshTick++
+                    },
+                    onOpenSettingsTab = { destination = Destination.PENGATURAN },
+                    onSpeedTestClick = {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                "Tes kecepatan hadir di tahap berikutnya.",
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                Destination.RIWAYAT -> RiwayatScreen(
+                    usageState = usageState,
+                    onOpenUsageSettings = ::openUsageSettings,
+                    onRetryUsage = {
+                        UsageRepository.invalidate()
+                        usageRefreshTick++
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                Destination.PENGATURAN -> PengaturanScreen(
+                    prefs = prefs,
+                    hasNotifPermission = hasNotifPermission,
+                    hasUsagePermission = hasUsagePermission,
+                    onMeterEnabledChange = { enabled ->
+                        scope.launch {
+                            preferences.setMeterEnabled(enabled)
+                            if (enabled && hasNotifPermission) {
+                                runCatching { MeterService.start(context) }
+                            } else if (!enabled) {
+                                MeterService.stop(context)
+                            }
+                        }
+                    },
+                    onStatusBarEnabledChange = { enabled ->
+                        scope.launch { preferences.setStatusBarEnabled(enabled) }
+                    },
+                    onPersistentNotifEnabledChange = { enabled ->
+                        scope.launch { preferences.setPersistentNotifEnabled(enabled) }
+                    },
+                    onScreenOnOnlyChange = { enabled ->
+                        scope.launch { preferences.setScreenOnOnly(enabled) }
+                    },
+                    onQuotaWarningsEnabledChange = { enabled ->
+                        scope.launch { preferences.setQuotaWarningsEnabled(enabled) }
+                    },
+                    onThemeModeChange = { mode ->
+                        scope.launch { preferences.setThemeMode(mode) }
+                    },
+                    onSaveQuota = { quotaGb, resetDay ->
+                        scope.launch {
+                            preferences.setQuota(quotaGb, resetDay)
+                            UsageRepository.invalidate()
+                            usageRefreshTick++
+                        }
+                    },
+                    onRequestNotifPermission = ::requestNotifPermission,
+                    onOpenUsageSettings = ::openUsageSettings,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Floating expanding-pill navbar: the active destination shows icon + label
+ * inside a primaryContainer pill, inactive destinations are icon-only, and
+ * the width animates as the label expands/collapses.
+ */
+@Composable
+private fun ExpandingPillNavBar(
+    destination: Destination,
+    onSelect: (Destination) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Destination.entries.forEach { item ->
+                val selected = item == destination
+                val containerColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+                    label = "navPillColor",
+                )
+                val contentColor = if (selected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(containerColor)
+                        .clickable { onSelect(item) }
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MangIconView(icon = item.icon, tint = contentColor, size = 24.dp)
+                    AnimatedVisibility(
+                        visible = selected,
+                        enter = expandHorizontally() + fadeIn(),
+                        exit = shrinkHorizontally() + fadeOut(),
+                    ) {
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = contentColor,
+                            modifier = Modifier.padding(start = 8.dp),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
