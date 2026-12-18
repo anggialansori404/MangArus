@@ -152,7 +152,7 @@ class MeterPreferences(private val context: Context) {
     }
 
     companion object {
-        private val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        private val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done_v2")
         private val KEY_METER_ENABLED = booleanPreferencesKey("meter_enabled")
         private val KEY_STATUS_BAR_ENABLED = booleanPreferencesKey("status_bar_enabled")
         private val KEY_STATUS_BAR_ICON_SIZE = stringPreferencesKey("status_bar_icon_size")

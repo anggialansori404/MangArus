@@ -1,3 +1,4 @@
-MangArus 0.5.0 (Stage 5 onboarding)
-- Onboarding sekali tampil: selamat datang, izin notifikasi, akses penggunaan, jalan di latar (autostart/baterai vivo). Semua langkah bisa dilewati, izin yang diberikan otomatis lanjut.
-- Pengguna lama melihat onboarding sekali setelah update ini.
+MangArus 0.5.1 (onboarding sesuai mockup)
+- UI onboarding dibangun ulang mengikuti mockup v18: kartu hero, segmen progres, ikon, kartu preview, tombol di bawah.
+- Perbaikan teks hitam di latar gelap.
+- Onboarding tampil sekali lagi setelah update ini untuk verifikasi.
