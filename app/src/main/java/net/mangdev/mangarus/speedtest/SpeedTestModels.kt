@@ -30,9 +30,16 @@ data class SpeedTestEntry(
     val pingMs: Double,
     val jitterMs: Double,
     val loadedLatencyMs: Double?,
+    val loadedUploadLatencyMs: Double? = null,
+    val packetLossPercent: Double? = null,
     val networkLabel: String,
     val bytesUsed: Long,
 ) {
+    /** Worst loaded-minus-idle delta across download and upload. */
+    val worstDeltaMs: Double?
+        get() = listOfNotNull(loadedLatencyMs, loadedUploadLatencyMs)
+            .maxOrNull()?.minus(pingMs)
+
     val grade: BufferbloatGrade?
-        get() = loadedLatencyMs?.let { BufferbloatGrade.fromDeltaMs(it - pingMs) }
+        get() = worstDeltaMs?.let { BufferbloatGrade.fromDeltaMs(it) }
 }

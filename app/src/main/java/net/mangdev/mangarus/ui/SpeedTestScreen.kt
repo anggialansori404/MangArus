@@ -128,6 +128,8 @@ fun SpeedTestScreen(
                         pingMs = result.pingMs ?: 0.0,
                         jitterMs = result.jitterMs ?: 0.0,
                         loadedLatencyMs = result.loadedLatencyMs,
+                        loadedUploadLatencyMs = result.loadedUploadLatencyMs,
+                        packetLossPercent = result.packetLossPercent,
                         networkLabel = info?.label ?: networkInfo?.label ?: "",
                         bytesUsed = result.bytesUsed,
                     )
@@ -156,7 +158,10 @@ fun SpeedTestScreen(
         val text = "Hasil tes kecepatan MangArus\n" +
             "Download ${SpeedFormatter.formatDisplayMbps(entry.downloadMbps)} Mbps · " +
             "Upload ${SpeedFormatter.formatDisplayMbps(entry.uploadMbps)} Mbps\n" +
-            "Ping ${entry.pingMs.roundToInt()} ms · Jitter ${entry.jitterMs.roundToInt()} ms$grade\n" +
+            "Ping ${entry.pingMs.roundToInt()} ms · Jitter ${entry.jitterMs.roundToInt()} ms" +
+            (entry.packetLossPercent?.let {
+                " · Packet loss ${SpeedFormatter.formatDisplayMbps(it)}%"
+            } ?: "") + "$grade\n" +
             entry.networkLabel
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -254,8 +259,18 @@ fun SpeedTestScreen(
                 MetricRow("Ping", progress?.pingMs?.let { "${it.roundToInt()} ms" })
                 MetricRow("Jitter", progress?.jitterMs?.let { "${it.roundToInt()} ms" })
                 MetricRow(
-                    "Latensi terbebani",
+                    "Packet loss",
+                    progress?.packetLossPercent?.let {
+                        "${SpeedFormatter.formatDisplayMbps(it)}%"
+                    },
+                )
+                MetricRow(
+                    "Latensi terbebani download",
                     progress?.loadedLatencyMs?.let { "${it.roundToInt()} ms" },
+                )
+                MetricRow(
+                    "Latensi terbebani upload",
+                    progress?.loadedUploadLatencyMs?.let { "${it.roundToInt()} ms" },
                 )
                 if (phase == SpeedTestPhase.DONE) {
                     Spacer(Modifier.height(10.dp))
@@ -272,12 +287,25 @@ fun SpeedTestScreen(
                         },
                     )
                     val ping = progress?.pingMs
-                    val loaded = progress?.loadedLatencyMs
-                    if (ping != null && loaded != null) {
+                    val loadedDown = progress?.loadedLatencyMs
+                    val loadedUp = progress?.loadedUploadLatencyMs
+                    val worst = listOfNotNull(loadedDown, loadedUp).maxOrNull()
+                    if (ping != null && worst != null) {
                         Spacer(Modifier.height(14.dp))
                         GradeCard(
-                            grade = BufferbloatGrade.fromDeltaMs(loaded - ping),
-                            deltaMs = (loaded - ping).roundToInt(),
+                            grade = BufferbloatGrade.fromDeltaMs(worst - ping),
+                            deltaMs = (worst - ping).roundToInt(),
+                            worstDirection = if (loadedUp != null && loadedUp == worst) {
+                                "upload"
+                            } else {
+                                "download"
+                            },
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "Packet loss = permintaan ping gagal dari 20x",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     val bytes = progress?.bytesUsed ?: 0L
@@ -409,7 +437,7 @@ fun SpeedTestScreen(
 }
 
 @Composable
-private fun GradeCard(grade: BufferbloatGrade, deltaMs: Int) {
+private fun GradeCard(grade: BufferbloatGrade, deltaMs: Int, worstDirection: String) {
     val (container, content) = when (grade) {
         BufferbloatGrade.A, BufferbloatGrade.B ->
             Color(0xFF1B4D30) to Color(0xFF81C995)
@@ -447,7 +475,7 @@ private fun GradeCard(grade: BufferbloatGrade, deltaMs: Int) {
                     fontWeight = FontWeight.Medium,
                 )
                 Text(
-                    text = "Latensi naik $deltaMs ms saat jaringan sibuk",
+                    text = "Terburuk: latensi naik $deltaMs ms ($worstDirection)",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

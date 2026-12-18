@@ -29,6 +29,16 @@ class SpeedTestHistory(context: Context) {
                     } else {
                         null
                     },
+                    loadedUploadLatencyMs = if (o.has("loadedUp") && !o.isNull("loadedUp")) {
+                        o.getDouble("loadedUp")
+                    } else {
+                        null
+                    },
+                    packetLossPercent = if (o.has("loss") && !o.isNull("loss")) {
+                        o.getDouble("loss")
+                    } else {
+                        null
+                    },
                     networkLabel = o.optString("network", ""),
                     bytesUsed = o.optLong("bytes", 0L),
                 )
@@ -47,6 +57,8 @@ class SpeedTestHistory(context: Context) {
                     .put("ping", e.pingMs)
                     .put("jitter", e.jitterMs)
                     .put("loaded", e.loadedLatencyMs ?: JSONObject.NULL)
+                    .put("loadedUp", e.loadedUploadLatencyMs ?: JSONObject.NULL)
+                    .put("loss", e.packetLossPercent ?: JSONObject.NULL)
                     .put("network", e.networkLabel)
                     .put("bytes", e.bytesUsed),
             )

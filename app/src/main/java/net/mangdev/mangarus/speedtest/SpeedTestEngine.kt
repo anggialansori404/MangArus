@@ -23,6 +23,8 @@ data class SpeedTestProgress(
     val pingMs: Double? = null,
     val jitterMs: Double? = null,
     val loadedLatencyMs: Double? = null,
+    val loadedUploadLatencyMs: Double? = null,
+    val packetLossPercent: Double? = null,
     val downloadMbps: Double? = null,
     val uploadMbps: Double? = null,
     val bytesUsed: Long = 0L,
@@ -56,11 +58,21 @@ class SpeedTestEngine {
         // --- Ping / jitter ---
         onProgress(SpeedTestProgress(SpeedTestPhase.PING))
         val pings = mutableListOf<Double>()
-        repeat(10) {
+        var pingFailures = 0
+        repeat(PING_COUNT) {
             if (cancelled) throw SpeedTestCancelled()
-            pings += measurePingMs()
+            runCatching { measurePingMs() }
+                .onSuccess { pings += it }
+                .onFailure {
+                    if (cancelled) throw SpeedTestCancelled()
+                    pingFailures++
+                }
             delay(120)
         }
+        if (pings.isEmpty()) {
+            throw IllegalStateException("Server tes tidak bisa dijangkau.")
+        }
+        val packetLoss = pingFailures * 100.0 / PING_COUNT
         val ping = median(pings)
         val jitter = if (pings.size > 1) {
             pings.zipWithNext { a, b -> abs(b - a) }.average()
@@ -71,6 +83,7 @@ class SpeedTestEngine {
             phase = SpeedTestPhase.DOWNLOAD,
             pingMs = ping,
             jitterMs = jitter,
+            packetLossPercent = packetLoss,
         )
         onProgress(progress)
 
@@ -99,15 +112,33 @@ class SpeedTestEngine {
         )
         onProgress(progress)
 
-        // --- Upload ---
-        val (uploadMbps, uploadBytes) = runTransfer(download = false) { live ->
-            onProgress(progress.copy(liveMbps = live))
+        // --- Upload with loaded-latency sampling ---
+        val loadedUploadSamples = ConcurrentLinkedQueue<Double>()
+        val (uploadMbps, uploadBytes) = coroutineScope {
+            val latencyJob = launch(Dispatchers.IO) {
+                delay(2_500)
+                while (isActive && !cancelled) {
+                    runCatching { loadedUploadSamples += measurePingMs() }
+                    delay(1_000)
+                }
+            }
+            val result = runTransfer(download = false) { live ->
+                onProgress(progress.copy(liveMbps = live))
+            }
+            latencyJob.cancel()
+            result
+        }
+        val loadedUpload = if (loadedUploadSamples.isEmpty()) {
+            null
+        } else {
+            median(loadedUploadSamples.toList())
         }
         progress = progress.copy(
             phase = SpeedTestPhase.DONE,
             liveMbps = uploadMbps,
             uploadMbps = uploadMbps,
             bytesUsed = downloadBytes + uploadBytes,
+            loadedUploadLatencyMs = loadedUpload,
         )
         onProgress(progress)
         return progress
@@ -218,7 +249,10 @@ class SpeedTestEngine {
     }
 
     private fun measurePingMs(): Double {
-        val connection = open("$BASE/__down?bytes=0")
+        val connection = open("$BASE/__down?bytes=0").apply {
+            connectTimeout = 3_000
+            readTimeout = 3_000
+        }
         try {
             val start = System.nanoTime()
             connection.inputStream.use { it.readBytes() }
@@ -256,6 +290,7 @@ class SpeedTestEngine {
     companion object {
         private const val BASE = "https://speed.cloudflare.com"
         private const val STREAMS = 4
+        private const val PING_COUNT = 20
         private const val TRANSFER_SECONDS = 10.0
         private const val WARMUP_SECONDS = 2.0
         private const val UPLOAD_REQUEST_BYTES = 10_000_000L
