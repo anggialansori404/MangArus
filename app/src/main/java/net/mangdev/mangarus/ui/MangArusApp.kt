@@ -301,14 +301,9 @@ fun MangArusApp(
     val onOpenSettingsTab: () -> Unit = remember(goToDestination) {
         { goToDestination(Destination.PENGATURAN) }
     }
-    val onSpeedTestClick: () -> Unit = remember(scope, snackbarHostState) {
-        {
-            scope.launch {
-                snackbarHostState.showSnackbar(
-                    "Tes kecepatan hadir di tahap berikutnya.",
-                )
-            }
-        }
+    var showSpeedTest by remember { mutableStateOf(false) }
+    val onSpeedTestClick: () -> Unit = remember {
+        { showSpeedTest = true }
     }
 
     if (!prefs.onboardingDone) {
@@ -338,6 +333,24 @@ fun MangArusApp(
                 }
             },
             onFinish = { scope.launch { preferences.setOnboardingDone() } },
+        )
+        return
+    }
+
+    if (showSpeedTest) {
+        SpeedTestScreen(
+            lastDownMbps = prefs.lastSpeedtestDownMbps,
+            lastUpMbps = prefs.lastSpeedtestUpMbps,
+            hasLastResult = prefs.lastSpeedtestAtMs > 0L,
+            onResult = { down, up ->
+                scope.launch {
+                    preferences.recordSpeedtest(down, up, System.currentTimeMillis())
+                    runCatching {
+                        net.mangdev.mangarus.widget.WidgetUpdater.updateAll(context)
+                    }
+                }
+            },
+            onClose = { showSpeedTest = false },
         )
         return
     }

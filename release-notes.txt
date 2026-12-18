@@ -1,4 +1,4 @@
-MangArus 0.5.1 (onboarding sesuai mockup)
-- UI onboarding dibangun ulang mengikuti mockup v18: kartu hero, segmen progres, ikon, kartu preview, tombol di bawah.
-- Perbaikan teks hitam di latar gelap.
-- Onboarding tampil sekali lagi setelah update ini untuk verifikasi.
+MangArus 0.6.0 (Stage 6 tes kecepatan)
+- Tes kecepatan Cloudflare: fase Ping, Turun, Naik; 4 stream paralel, warm-up dibuang, median dilaporkan.
+- Ping, jitter, dan latensi terbebani ditampilkan; bisa dihentikan kapan saja.
+- Hasil tersimpan dan tampil di widget tes terakhir. Peringatan pemakaian data sebelum mulai.
