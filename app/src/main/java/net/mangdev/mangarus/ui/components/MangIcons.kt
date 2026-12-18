@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
@@ -21,6 +22,15 @@ enum class MangIcon {
     WIFI,
     SIGNAL,
     QUOTA,
+    DOWN,
+    UP,
+    BELL,
+    MOON,
+    WARN,
+    THEME,
+    UPDATE,
+    INFO,
+    LANG,
 }
 
 /**
@@ -159,6 +169,123 @@ fun MangIconView(
                 )
                 drawCircle(color = tint, radius = strokeWidth * 0.85f, center = Offset(w * 0.38f, h * 0.36f))
                 drawCircle(color = tint, radius = strokeWidth * 0.85f, center = Offset(w * 0.62f, h * 0.64f))
+            }
+
+            MangIcon.DOWN -> {
+                val path = Path().apply {
+                    moveTo(w * 0.22f, h * 0.32f)
+                    lineTo(w * 0.78f, h * 0.32f)
+                    lineTo(cx, h * 0.72f)
+                    close()
+                }
+                drawPath(path, color = tint)
+            }
+
+            MangIcon.UP -> {
+                drawLine(tint, Offset(cx, h * 0.82f), Offset(cx, h * 0.30f), strokeWidth, StrokeCap.Round)
+                val path = Path().apply {
+                    moveTo(w * 0.26f, h * 0.42f)
+                    lineTo(w * 0.74f, h * 0.42f)
+                    lineTo(cx, h * 0.14f)
+                    close()
+                }
+                drawPath(path, color = tint)
+            }
+
+            MangIcon.BELL -> {
+                drawArc(
+                    color = tint,
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.24f, h * 0.14f),
+                    size = Size(w * 0.52f, h * 0.62f),
+                    style = stroke,
+                )
+                drawLine(tint, Offset(w * 0.24f, h * 0.45f), Offset(w * 0.16f, h * 0.72f), strokeWidth, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.76f, h * 0.45f), Offset(w * 0.84f, h * 0.72f), strokeWidth, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.14f, h * 0.72f), Offset(w * 0.86f, h * 0.72f), strokeWidth, StrokeCap.Round)
+                drawCircle(color = tint, radius = strokeWidth * 0.9f, center = Offset(cx, h * 0.84f))
+            }
+
+            MangIcon.MOON -> {
+                drawArc(
+                    color = tint,
+                    startAngle = 55f,
+                    sweepAngle = 250f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.14f, h * 0.12f),
+                    size = Size(w * 0.72f, h * 0.76f),
+                    style = stroke,
+                )
+                drawArc(
+                    color = tint,
+                    startAngle = 290f,
+                    sweepAngle = 140f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.34f, h * 0.10f),
+                    size = Size(w * 0.62f, h * 0.80f),
+                    style = stroke,
+                )
+            }
+
+            MangIcon.WARN -> {
+                val path = Path().apply {
+                    moveTo(cx, h * 0.14f)
+                    lineTo(w * 0.86f, h * 0.80f)
+                    lineTo(w * 0.14f, h * 0.80f)
+                    close()
+                }
+                drawPath(path, color = tint, style = stroke)
+                drawLine(tint, Offset(cx, h * 0.42f), Offset(cx, h * 0.62f), strokeWidth, StrokeCap.Round)
+                drawCircle(color = tint, radius = strokeWidth * 0.85f, center = Offset(cx, h * 0.72f))
+            }
+
+            MangIcon.THEME -> {
+                drawCircle(color = tint, radius = w * 0.36f, center = Offset(cx, cy), style = stroke)
+                drawArc(
+                    color = tint,
+                    startAngle = -90f,
+                    sweepAngle = 180f,
+                    useCenter = true,
+                    topLeft = Offset(cx - w * 0.36f, cy - h * 0.36f),
+                    size = Size(w * 0.72f, h * 0.72f),
+                )
+            }
+
+            MangIcon.UPDATE -> {
+                drawArc(
+                    color = tint,
+                    startAngle = -35f,
+                    sweepAngle = 290f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.16f, h * 0.16f),
+                    size = Size(w * 0.68f, h * 0.68f),
+                    style = stroke,
+                )
+                val tip = Offset(w * 0.80f, h * 0.22f)
+                drawLine(tint, tip, Offset(tip.x - w * 0.20f, tip.y - h * 0.02f), strokeWidth, StrokeCap.Round)
+                drawLine(tint, tip, Offset(tip.x - w * 0.02f, tip.y + h * 0.20f), strokeWidth, StrokeCap.Round)
+            }
+
+            MangIcon.INFO -> {
+                drawCircle(color = tint, radius = w * 0.38f, center = Offset(cx, cy), style = stroke)
+                drawCircle(color = tint, radius = strokeWidth * 0.9f, center = Offset(cx, h * 0.34f))
+                drawLine(tint, Offset(cx, h * 0.48f), Offset(cx, h * 0.70f), strokeWidth, StrokeCap.Round)
+            }
+
+            MangIcon.LANG -> {
+                drawCircle(color = tint, radius = w * 0.38f, center = Offset(cx, cy), style = stroke)
+                drawArc(
+                    color = tint,
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(cx - w * 0.17f, cy - h * 0.38f),
+                    size = Size(w * 0.34f, h * 0.76f),
+                    style = stroke,
+                )
+                drawLine(tint, Offset(w * 0.14f, cy), Offset(w * 0.86f, cy), strokeWidth, StrokeCap.Round)
             }
         }
     }

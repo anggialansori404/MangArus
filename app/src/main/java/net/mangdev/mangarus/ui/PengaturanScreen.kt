@@ -38,10 +38,12 @@ import net.mangdev.mangarus.BuildConfig
 import net.mangdev.mangarus.data.AppPreferences
 import net.mangdev.mangarus.data.StatusBarIconSize
 import net.mangdev.mangarus.meter.SpeedUnit
-import net.mangdev.mangarus.ui.components.Hairline
+import net.mangdev.mangarus.ui.components.MangIcon
 import net.mangdev.mangarus.ui.components.ScreenHeader
 import net.mangdev.mangarus.ui.components.SectionLabel
-import net.mangdev.mangarus.ui.components.ToggleRow
+import net.mangdev.mangarus.ui.components.SettingCard
+import net.mangdev.mangarus.ui.components.SettingChipsCard
+import net.mangdev.mangarus.ui.components.SettingToggleCard
 import net.mangdev.mangarus.ui.theme.ThemeMode
 import net.mangdev.mangarus.usage.UsageFormatter
 
@@ -75,7 +77,11 @@ fun PengaturanScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        ScreenHeader(title = "Pengaturan", subtitle = "Meter, kuota, tema, dan izin")
+        ScreenHeader(
+            title = "Pengaturan",
+            subtitle = "Meter, kuota, tema, dan izin",
+            chipLabel = "v${BuildConfig.VERSION_NAME}",
+        )
 
         if (!hasNotifPermission || !hasUsagePermission) {
             Spacer(modifier = Modifier.height(20.dp))
@@ -108,27 +114,22 @@ fun PengaturanScreen(
         }
 
         SectionLabel("Meter")
-        ToggleRow(
+        SettingToggleCard(
+            icon = MangIcon.GAUGE,
             title = "Meter aktif",
             subtitle = "Jalankan layanan latar pemantau kecepatan",
             checked = prefs.meterEnabled,
             onCheckedChange = onMeterEnabledChange,
         )
-        Hairline()
-        ToggleRow(
+        SettingToggleCard(
+            icon = MangIcon.DOWN,
             title = "Angka di status bar",
             subtitle = "Indikator dinamis: arah dominan",
             checked = prefs.statusBarEnabled,
             onCheckedChange = onStatusBarEnabledChange,
         )
         if (prefs.statusBarEnabled) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Ukuran angka",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+            SettingChipsCard(title = "Ukuran angka") {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -145,13 +146,8 @@ fun PengaturanScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Satuan angka",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+            }
+            SettingChipsCard(title = "Satuan angka") {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -168,8 +164,9 @@ fun PengaturanScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            ToggleRow(
+            }
+            SettingToggleCard(
+                icon = MangIcon.UP,
                 title = "Prioritas ikon tinggi",
                 subtitle = "Ikon diurutkan paling depan di antara ikon aplikasi, " +
                     "tidak tergeser notifikasi lain. Posisi kiri/kanan ditentukan Android",
@@ -177,16 +174,16 @@ fun PengaturanScreen(
                 onCheckedChange = onStatusBarHighPriorityChange,
             )
         }
-        Hairline()
-        ToggleRow(
+        SettingToggleCard(
+            icon = MangIcon.BELL,
             title = "Notifikasi persisten",
             subtitle = "Dua baris: kecepatan + pemakaian. Mati = notifikasi diminimalkan " +
                 "(Android mewajibkan notifikasi layanan latar)",
             checked = prefs.persistentNotifEnabled,
             onCheckedChange = onPersistentNotifEnabledChange,
         )
-        Hairline()
-        ToggleRow(
+        SettingToggleCard(
+            icon = MangIcon.MOON,
             title = "Hanya saat layar menyala",
             subtitle = "Meter jeda saat layar mati, hemat baterai",
             checked = prefs.screenOnOnly,
@@ -194,26 +191,12 @@ fun PengaturanScreen(
         )
 
         SectionLabel("Kuota & tema")
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { showQuotaDialog = true }
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        SettingCard(
+            icon = MangIcon.QUOTA,
+            title = "Kuota data seluler",
+            subtitle = "Ketuk untuk mengubah ukuran dan tanggal reset",
+            onClick = { showQuotaDialog = true },
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Kuota data seluler",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = "Ketuk untuk mengubah ukuran dan tanggal reset",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             Text(
                 text = if (prefs.quotaGb > 0.0) {
                     "${UsageFormatter.formatQuotaGb(prefs.quotaGb)} · reset tanggal ${prefs.quotaResetDay}"
@@ -224,8 +207,8 @@ fun PengaturanScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Hairline()
-        ToggleRow(
+        SettingToggleCard(
+            icon = MangIcon.WARN,
             title = "Peringatan kuota",
             subtitle = if (prefs.quotaGb > 0.0) {
                 "Saat tersisa 20% dan 5%, sekali per ambang per periode"
@@ -235,15 +218,11 @@ fun PengaturanScreen(
             checked = prefs.quotaWarningsEnabled,
             onCheckedChange = onQuotaWarningsEnabledChange,
         )
-        Hairline()
-        Column(modifier = Modifier.padding(vertical = 14.dp)) {
-            Text(
-                text = "Tema",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingChipsCard(title = "Tema") {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 FilterChip(
                     selected = prefs.themeMode == ThemeMode.SYSTEM,
                     onClick = { onThemeModeChange(ThemeMode.SYSTEM) },
@@ -273,19 +252,11 @@ fun PengaturanScreen(
                 )
             }
         }
-        Hairline()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        SettingCard(
+            icon = MangIcon.LANG,
+            title = "Bahasa",
+            subtitle = "Bahasa tampilan aplikasi",
         ) {
-            Text(
-                text = "Bahasa",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
             Text(
                 text = "Indonesia",
                 style = MaterialTheme.typography.bodyMedium,
@@ -295,14 +266,15 @@ fun PengaturanScreen(
 
         SectionLabel("Izin")
         PermissionRow(
+            icon = MangIcon.SIGNAL,
             title = "Akses penggunaan",
             subtitle = "Untuk riwayat Wi-Fi, data, dan per aplikasi",
             granted = hasUsagePermission,
             actionLabel = "Buka pengaturan",
             onAction = onOpenUsageSettings,
         )
-        Hairline()
         PermissionRow(
+            icon = MangIcon.BELL,
             title = "Notifikasi",
             subtitle = "Untuk angka status bar dan peringatan kuota",
             granted = hasNotifPermission,
@@ -311,33 +283,19 @@ fun PengaturanScreen(
         )
 
         SectionLabel("Pembaruan")
-        ToggleRow(
+        SettingToggleCard(
+            icon = MangIcon.UPDATE,
             title = "Periksa pembaruan otomatis",
             subtitle = "Cek versi baru saat aplikasi dibuka, unduh hanya bila Anda setuju",
             checked = prefs.autoUpdateCheckEnabled,
             onCheckedChange = onAutoUpdateCheckChange,
         )
-        Hairline()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(enabled = !updateCheckInFlight) { onCheckForUpdate() }
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        SettingCard(
+            icon = MangIcon.UPDATE,
+            title = "Periksa pembaruan",
+            subtitle = "Versi sekarang ${BuildConfig.VERSION_NAME} · kanal ${BuildConfig.UPDATE_CHANNEL}",
+            onClick = if (updateCheckInFlight) null else onCheckForUpdate,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Periksa pembaruan",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = "Versi sekarang ${BuildConfig.VERSION_NAME} · kanal ${BuildConfig.UPDATE_CHANNEL}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             Text(
                 text = if (updateCheckInFlight) "Memeriksa…" else "Periksa",
                 style = MaterialTheme.typography.labelLarge,
@@ -346,18 +304,11 @@ fun PengaturanScreen(
         }
 
         SectionLabel("Tentang")
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        SettingCard(
+            icon = MangIcon.INFO,
+            title = "MangArus",
+            subtitle = "Meter kecepatan + pemakaian data",
         ) {
-            Text(
-                text = "Versi",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
             Text(
                 text = BuildConfig.VERSION_NAME,
                 style = MaterialTheme.typography.bodyMedium,
@@ -382,41 +333,25 @@ fun PengaturanScreen(
 
 @Composable
 private fun PermissionRow(
+    icon: MangIcon,
     title: String,
     subtitle: String,
     granted: Boolean,
     actionLabel: String,
     onAction: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    SettingCard(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+        if (granted) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = if (granted) "Diizinkan" else "Belum diizinkan",
+                text = "Diizinkan",
                 style = MaterialTheme.typography.labelLarge,
-                color = if (granted) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.error
-                },
+                color = MaterialTheme.colorScheme.primary,
             )
-        }
-        if (!granted) {
+        } else {
             OutlinedButton(onClick = onAction) {
                 Text(actionLabel)
             }

@@ -63,7 +63,7 @@ fun RiwayatScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        ScreenHeader(title = "Riwayat", subtitle = "7 hari terakhir")
+        ScreenHeader(title = "Riwayat", subtitle = "Wi-Fi + data seluler per hari", chipLabel = "7 hari")
         Spacer(modifier = Modifier.height(20.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

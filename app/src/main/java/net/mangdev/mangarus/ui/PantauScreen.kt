@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -252,14 +253,20 @@ private fun LiveSpeedSection(
     }
     ScreenHeader(
         title = "MangArus",
-        subtitle = when {
+        subtitle = "Kecepatan + pemakaian hari ini",
+        chipLabel = when {
             !meter.isServiceRunning -> "Meter nonaktif"
-            meter.isPausedScreenOff -> "Meter jeda (layar mati)"
-            else -> "Meter aktif di status bar"
+            meter.isPausedScreenOff -> "Meter jeda"
+            else -> "Meter aktif"
+        },
+        chipDotColor = if (meter.isServiceRunning && !meter.isPausedScreenOff) {
+            Color(0xFF43A047)
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
         },
     )
 
-    Spacer(modifier = Modifier.height(28.dp))
+    Spacer(modifier = Modifier.height(20.dp))
     Text(
         text = "Kecepatan sekarang",
         style = MaterialTheme.typography.labelLarge,

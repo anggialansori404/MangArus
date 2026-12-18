@@ -1,2 +1,3 @@
-MangArus 0.6.2 (label Download/Upload)
-- Keterangan tes kecepatan kini Download/Upload (chip, label Mbps, baris hasil).
+MangArus 0.7.0 (header + Pengaturan baru)
+- Header tiap menu: chip status di kanan judul (Meter aktif / 7 hari / versi).
+- Pengaturan: kartu padat dengan ikon lingkaran seperti MangDrive.
