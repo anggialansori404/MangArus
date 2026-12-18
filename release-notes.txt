@@ -1,3 +1,2 @@
-MangArus 0.7.0 (header + Pengaturan baru)
-- Header tiap menu: chip status di kanan judul (Meter aktif / 7 hari / versi).
-- Pengaturan: kartu padat dengan ikon lingkaran seperti MangDrive.
+MangArus 0.7.1 (status bar tema terang)
+- Ikon status bar & navigasi kini gelap di tema terang (sebelumnya hilang putih di atas putih).
