@@ -1,4 +1,2 @@
-MangArus 0.6.0 (Stage 6 tes kecepatan)
-- Tes kecepatan Cloudflare: fase Ping, Turun, Naik; 4 stream paralel, warm-up dibuang, median dilaporkan.
-- Ping, jitter, dan latensi terbebani ditampilkan; bisa dihentikan kapan saja.
-- Hasil tersimpan dan tampil di widget tes terakhir. Peringatan pemakaian data sebelum mulai.
+MangArus 0.6.1 (perbaikan tes kecepatan)
+- Perbaikan tes gagal di fase ping (jaringan tidak boleh di thread utama).

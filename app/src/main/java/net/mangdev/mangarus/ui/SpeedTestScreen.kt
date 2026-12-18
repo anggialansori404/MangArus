@@ -96,7 +96,7 @@ fun SpeedTestScreen(
             } catch (e: CancellationException) {
                 progress = null
             } catch (e: Exception) {
-                error = "Tes gagal: ${e.message ?: "jaringan tidak bisa dijangkau"}"
+                error = "Tes gagal: ${e.message ?: e.javaClass.simpleName}"
                 progress = null
             }
         }

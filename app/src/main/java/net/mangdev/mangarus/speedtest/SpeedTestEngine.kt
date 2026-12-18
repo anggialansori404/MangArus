@@ -8,6 +8,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -43,7 +44,12 @@ class SpeedTestEngine {
         activeConnections.forEach { runCatching { it.disconnect() } }
     }
 
-    suspend fun run(onProgress: (SpeedTestProgress) -> Unit): SpeedTestProgress {
+    suspend fun run(onProgress: (SpeedTestProgress) -> Unit): SpeedTestProgress =
+        withContext(Dispatchers.IO) { runInternal(onProgress) }
+
+    private suspend fun runInternal(
+        onProgress: (SpeedTestProgress) -> Unit,
+    ): SpeedTestProgress {
         cancelled = false
 
         // --- Ping / jitter ---
