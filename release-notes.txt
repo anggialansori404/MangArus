@@ -1,2 +1,2 @@
-MangArus 0.6.1 (perbaikan tes kecepatan)
-- Perbaikan tes gagal di fase ping (jaringan tidak boleh di thread utama).
+MangArus 0.6.2 (label Download/Upload)
+- Keterangan tes kecepatan kini Download/Upload (chip, label Mbps, baris hasil).

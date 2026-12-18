@@ -118,10 +118,10 @@ fun SpeedTestScreen(
     }
     val displayLabel = when (phase) {
         SpeedTestPhase.PING -> "Mengukur ping…"
-        SpeedTestPhase.DOWNLOAD -> "Mbps turun"
-        SpeedTestPhase.UPLOAD -> "Mbps naik"
-        SpeedTestPhase.DONE -> "Mbps turun"
-        null -> if (hasLastResult) "Mbps turun · tes terakhir" else "Mbps"
+        SpeedTestPhase.DOWNLOAD -> "Mbps download"
+        SpeedTestPhase.UPLOAD -> "Mbps upload"
+        SpeedTestPhase.DONE -> "Mbps download"
+        null -> if (hasLastResult) "Mbps download · tes terakhir" else "Mbps"
     }
 
     Surface(
@@ -184,11 +184,11 @@ fun SpeedTestScreen(
                     PhaseChip("Ping", phase == SpeedTestPhase.PING)
                     Spacer(Modifier.size(8.dp))
                     PhaseChip(
-                        "Turun",
+                        "Download",
                         phase == SpeedTestPhase.DOWNLOAD || phase == SpeedTestPhase.DONE,
                     )
                     Spacer(Modifier.size(8.dp))
-                    PhaseChip("Naik", phase == SpeedTestPhase.UPLOAD)
+                    PhaseChip("Upload", phase == SpeedTestPhase.UPLOAD)
                 }
                 Spacer(Modifier.height(28.dp))
                 MetricRow("Ping", progress?.pingMs?.let { "${it.roundToInt()} ms" })
@@ -200,13 +200,13 @@ fun SpeedTestScreen(
                 if (phase == SpeedTestPhase.DONE) {
                     Spacer(Modifier.height(10.dp))
                     MetricRow(
-                        "Turun",
+                        "Download",
                         progress?.downloadMbps?.let {
                             "${SpeedFormatter.formatDisplayMbps(it)} Mbps"
                         },
                     )
                     MetricRow(
-                        "Naik",
+                        "Upload",
                         progress?.uploadMbps?.let {
                             "${SpeedFormatter.formatDisplayMbps(it)} Mbps"
                         },
