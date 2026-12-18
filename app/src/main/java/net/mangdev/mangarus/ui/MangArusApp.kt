@@ -311,6 +311,37 @@ fun MangArusApp(
         }
     }
 
+    if (!prefs.onboardingDone) {
+        OnboardingScreen(
+            hasNotifPermission = hasNotifPermission,
+            hasUsagePermission = hasUsagePermission,
+            screenOnOnly = prefs.screenOnOnly,
+            onScreenOnOnlyChange = { enabled ->
+                scope.launch { preferences.setScreenOnOnly(enabled) }
+            },
+            onRequestNotifPermission = { requestNotifPermission() },
+            onOpenUsageSettings = { openUsageSettings() },
+            onOpenBatterySettings = {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                    )
+                }.onFailure {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:${context.packageName}"),
+                            ),
+                        )
+                    }
+                }
+            },
+            onFinish = { scope.launch { preferences.setOnboardingDone() } },
+        )
+        return
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },

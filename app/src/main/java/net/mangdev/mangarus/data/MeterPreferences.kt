@@ -28,6 +28,7 @@ enum class StatusBarIconSize(val label: String, val scale: Float) {
 
 @Immutable
 data class AppPreferences(
+    val onboardingDone: Boolean = true,
     val meterEnabled: Boolean = true,
     val statusBarEnabled: Boolean = true,
     val statusBarIconSize: StatusBarIconSize = StatusBarIconSize.BESAR,
@@ -57,6 +58,7 @@ class MeterPreferences(private val context: Context) {
 
     val preferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
         AppPreferences(
+            onboardingDone = prefs[KEY_ONBOARDING_DONE] ?: false,
             meterEnabled = prefs[KEY_METER_ENABLED] ?: true,
             statusBarEnabled = prefs[KEY_STATUS_BAR_ENABLED] ?: true,
             statusBarIconSize = prefs[KEY_STATUS_BAR_ICON_SIZE]?.let { raw ->
@@ -81,6 +83,10 @@ class MeterPreferences(private val context: Context) {
             lastQuotaWarningPeriod = prefs[KEY_LAST_QUOTA_WARNING_PERIOD] ?: "",
             lastQuotaWarningThreshold = prefs[KEY_LAST_QUOTA_WARNING_THRESHOLD] ?: 0,
         )
+    }
+
+    suspend fun setOnboardingDone() {
+        context.dataStore.edit { it[KEY_ONBOARDING_DONE] = true }
     }
 
     suspend fun setMeterEnabled(enabled: Boolean) {
@@ -146,6 +152,7 @@ class MeterPreferences(private val context: Context) {
     }
 
     companion object {
+        private val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         private val KEY_METER_ENABLED = booleanPreferencesKey("meter_enabled")
         private val KEY_STATUS_BAR_ENABLED = booleanPreferencesKey("status_bar_enabled")
         private val KEY_STATUS_BAR_ICON_SIZE = stringPreferencesKey("status_bar_icon_size")

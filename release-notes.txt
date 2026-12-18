@@ -1,3 +1,3 @@
-MangArus 0.4.1 (angka status bar lebih besar)
-- Angka status bar kini lebih besar, setinggi indikator bawaan vivo, di semua ukuran.
-- Widget: isi rata tengah, kecepatan mengikuti satuan yang dipilih (Mbps/MB/s/KB/s/Kbps).
+MangArus 0.5.0 (Stage 5 onboarding)
+- Onboarding sekali tampil: selamat datang, izin notifikasi, akses penggunaan, jalan di latar (autostart/baterai vivo). Semua langkah bisa dilewati, izin yang diberikan otomatis lanjut.
+- Pengguna lama melihat onboarding sekali setelah update ini.
