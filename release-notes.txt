@@ -1,4 +1,3 @@
-MangArus 0.4.0 (Stage 4 widget + satuan angka)
-- Widget layar utama x3: kecepatan live + pemakaian hari ini (4x2), sisa kuota + progress (2x2), tes kecepatan terakhir (2x2). Ter-update dari layanan tanpa membuka aplikasi, mengikuti tema terang/gelap.
-- Satuan angka status bar bisa dipilih di Pengaturan > Meter: Mbps, MB/s, KB/s, atau Kbps.
-- Termasuk perbaikan angka gepeng di ukuran besar.
+MangArus 0.4.1 (angka status bar lebih besar)
+- Angka status bar kini lebih besar, setinggi indikator bawaan vivo, di semua ukuran.
+- Widget: isi rata tengah, kecepatan mengikuti satuan yang dipilih (Mbps/MB/s/KB/s/Kbps).

@@ -56,11 +56,13 @@ object WidgetUpdater {
             if (meter.isServiceRunning && !meter.isPausedScreenOff) {
                 views.setTextViewText(
                     R.id.widget_live_speed,
-                    "▼ ${SpeedFormatter.formatDisplayMbps(meter.downMbps)} Mbps",
+                    "▼ ${SpeedFormatter.formatStatusBar(meter.downMbps, prefs.statusBarUnit)} " +
+                        prefs.statusBarUnit.label,
                 )
                 views.setTextViewText(
                     R.id.widget_live_up,
-                    "▲ ${SpeedFormatter.formatDisplayMbps(meter.upMbps)} Mbps naik",
+                    "▲ ${SpeedFormatter.formatStatusBar(meter.upMbps, prefs.statusBarUnit)} " +
+                        "${prefs.statusBarUnit.label} naik",
                 )
             } else {
                 views.setTextViewText(

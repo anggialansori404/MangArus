@@ -57,11 +57,12 @@ class StatusBarIconRenderer {
         textPaint.textSize = textSize
         // Taller digits need horizontal condensing to fit the fixed canvas.
         textPaint.textScaleX = when {
-            scale <= 0.9f -> 0.92f
-            scale <= 1.1f -> 0.88f
-            scale <= 1.45f -> 0.82f
-            else -> 0.76f
+            scale <= 0.9f -> 0.88f
+            scale <= 1.1f -> 0.84f
+            scale <= 1.45f -> 0.78f
+            else -> 0.72f
         }
+        textPaint.letterSpacing = -0.02f
         val measured = textPaint.measureText(displayText)
         if (measured > maxTextWidth && measured > 0f) {
             textSize = (textSize * (maxTextWidth / measured)).coerceAtLeast(MIN_TEXT_SIZE)
@@ -134,18 +135,22 @@ class StatusBarIconRenderer {
     }
 
     companion object {
-        // Fixed aspect (~1.33) at every size: wider canvases get scaled
-        // down to the slot width by Android and flatten the digits.
-        private const val BASE_WIDTH = 96
+        // Fixed narrow aspect (~1.17) at every size: wider canvases get
+        // scaled down to the slot width by Android and flatten/shrink the
+        // digits. Narrow canvas + tall condensed digits matches the height
+        // of vivo's built-in net-speed indicator.
+        private const val BASE_WIDTH = 84
         private const val BASE_HEIGHT = 72
         private const val LEFT_PADDING = 1f
         private const val RIGHT_PADDING = 1f
-        private const val ICON_TEXT_GAP = 4f
-        private const val ARROW_WIDTH = 17f
-        private const val ARROW_HEIGHT = 15f
-        private const val DISC_RADIUS = 12f
-        // 52/72 = 72% of slot height at scale 1.0 (was 44/72 = 61%: too small).
-        private const val BASE_TEXT_SIZE = 52f
+        private const val ICON_TEXT_GAP = 2f
+        private const val ARROW_WIDTH = 13f
+        private const val ARROW_HEIGHT = 12f
+        private const val DISC_RADIUS = 10f
+        // 58/72 = 81% of slot height at Sedang; Besar/Sangat besar hit the
+        // 97% cap and differ by condensing. User compared against vivo's
+        // built-in meter and the old 52 read too small.
+        private const val BASE_TEXT_SIZE = 58f
         private const val MAX_TEXT_HEIGHT_FRACTION = 0.97f
         private const val MIN_TEXT_SIZE = 24f
     }
