@@ -1,8 +1,10 @@
 package net.mangdev.mangarus.ui
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -25,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,8 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,31 +50,53 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.mangdev.mangarus.meter.SpeedFormatter
+import net.mangdev.mangarus.speedtest.BufferbloatGrade
+import net.mangdev.mangarus.speedtest.NetworkInfo
+import net.mangdev.mangarus.speedtest.NetworkInfoProvider
 import net.mangdev.mangarus.speedtest.SpeedTestEngine
+import net.mangdev.mangarus.speedtest.SpeedTestEntry
 import net.mangdev.mangarus.speedtest.SpeedTestPhase
 import net.mangdev.mangarus.speedtest.SpeedTestProgress
+import net.mangdev.mangarus.ui.components.Hairline
+import net.mangdev.mangarus.ui.components.ScreenHeader
+import net.mangdev.mangarus.usage.UsageFormatter
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /**
- * Stage 6 speedtest sub-screen (mockup v16 panel 3): thin arc + live
- * number, Ping/Turun/Naik phase chips, ping/jitter/loaded-latency rows,
- * filled Berhenti while running. No navbar. Honest error state.
+ * Speedtest v2 (approved mockup 2026-12-18): header chip + network subtitle,
+ * arc + live number, Ping/Download/Upload chips, metric rows, bufferbloat
+ * grade card, data used, share, and on-device result history below.
+ * No navbar. Honest error state; no fake numbers.
  */
 @Composable
 fun SpeedTestScreen(
     lastDownMbps: Double,
     lastUpMbps: Double,
     hasLastResult: Boolean,
-    onResult: (downMbps: Double, upMbps: Double) -> Unit,
+    history: List<SpeedTestEntry>,
+    onResult: (SpeedTestEntry) -> Unit,
+    onDeleteEntry: (SpeedTestEntry) -> Unit,
+    onClearHistory: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val engine = remember { SpeedTestEngine() }
     var progress by remember { mutableStateOf<SpeedTestProgress?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
+    var networkInfo by remember { mutableStateOf<NetworkInfo?>(null) }
+    var lastEntry by remember { mutableStateOf<SpeedTestEntry?>(null) }
     val running = job?.isActive == true
+
+    LaunchedEffect(Unit) {
+        networkInfo = runCatching { NetworkInfoProvider.fetch(context) }.getOrNull()
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -87,10 +115,25 @@ fun SpeedTestScreen(
         progress = SpeedTestProgress(SpeedTestPhase.PING)
         job = scope.launch {
             try {
+                val info = runCatching { NetworkInfoProvider.fetch(context) }.getOrNull()
+                if (info != null) networkInfo = info
                 val result = engine.run { progress = it }
                 val down = result.downloadMbps
                 val up = result.uploadMbps
-                if (down != null && up != null) onResult(down, up)
+                if (down != null && up != null) {
+                    val entry = SpeedTestEntry(
+                        atMs = System.currentTimeMillis(),
+                        downloadMbps = down,
+                        uploadMbps = up,
+                        pingMs = result.pingMs ?: 0.0,
+                        jitterMs = result.jitterMs ?: 0.0,
+                        loadedLatencyMs = result.loadedLatencyMs,
+                        networkLabel = info?.label ?: networkInfo?.label ?: "",
+                        bytesUsed = result.bytesUsed,
+                    )
+                    lastEntry = entry
+                    onResult(entry)
+                }
             } catch (e: SpeedTestEngine.SpeedTestCancelled) {
                 progress = null
             } catch (e: CancellationException) {
@@ -108,6 +151,22 @@ fun SpeedTestScreen(
         progress = null
     }
 
+    fun share(entry: SpeedTestEntry) {
+        val grade = entry.grade?.let { " · Bufferbloat ${it.letter}" } ?: ""
+        val text = "Hasil tes kecepatan MangArus\n" +
+            "Download ${SpeedFormatter.formatDisplayMbps(entry.downloadMbps)} Mbps · " +
+            "Upload ${SpeedFormatter.formatDisplayMbps(entry.uploadMbps)} Mbps\n" +
+            "Ping ${entry.pingMs.roundToInt()} ms · Jitter ${entry.jitterMs.roundToInt()} ms$grade\n" +
+            entry.networkLabel
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        runCatching {
+            context.startActivity(Intent.createChooser(intent, "Bagikan hasil"))
+        }
+    }
+
     val phase = progress?.phase
     val displayMbps = when {
         phase == SpeedTestPhase.DOWNLOAD || phase == SpeedTestPhase.UPLOAD ->
@@ -123,6 +182,12 @@ fun SpeedTestScreen(
         SpeedTestPhase.DONE -> "Mbps download"
         null -> if (hasLastResult) "Mbps download · tes terakhir" else "Mbps"
     }
+    val subtitle = networkInfo?.let { info ->
+        buildString {
+            append(info.label)
+            info.maskedIp?.let { append(" · IP $it") }
+        }
+    } ?: "Server Cloudflare"
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -141,17 +206,12 @@ fun SpeedTestScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Text(
-                    text = "Tes kecepatan",
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.SemiBold,
+                ScreenHeader(
+                    title = "Tes kecepatan",
+                    subtitle = subtitle,
+                    chipLabel = "Cloudflare",
                 )
-                Text(
-                    text = "Server Cloudflare",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(20.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -211,6 +271,24 @@ fun SpeedTestScreen(
                             "${SpeedFormatter.formatDisplayMbps(it)} Mbps"
                         },
                     )
+                    val ping = progress?.pingMs
+                    val loaded = progress?.loadedLatencyMs
+                    if (ping != null && loaded != null) {
+                        Spacer(Modifier.height(14.dp))
+                        GradeCard(
+                            grade = BufferbloatGrade.fromDeltaMs(loaded - ping),
+                            deltaMs = (loaded - ping).roundToInt(),
+                        )
+                    }
+                    val bytes = progress?.bytesUsed ?: 0L
+                    if (bytes > 0L) {
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = "Data terpakai tes ini: ${UsageFormatter.formatBytes(bytes)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 if (error != null) {
                     Spacer(Modifier.height(16.dp))
@@ -229,6 +307,53 @@ fun SpeedTestScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+
+                if (history.isNotEmpty()) {
+                    Spacer(Modifier.height(32.dp))
+                    Hairline()
+                    Spacer(Modifier.height(20.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Riwayat tes",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = "Hapus semua",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onClearHistory() }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        )
+                    }
+                    val recent = history.take(7).reversed()
+                    if (recent.size > 1) {
+                        Spacer(Modifier.height(12.dp))
+                        TrendSparkline(values = recent.map { it.downloadMbps })
+                        val average = recent.map { it.downloadMbps }.average()
+                        Text(
+                            text = "Download ${recent.size} tes terakhir · rata-rata " +
+                                "${SpeedFormatter.formatDisplayMbps(average)} Mbps",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    history.forEach { entry ->
+                        HistoryCard(entry = entry, onDelete = { onDeleteEntry(entry) })
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Hasil tersimpan di perangkat · ketuk × untuk hapus",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
             if (running) {
@@ -242,23 +367,211 @@ fun SpeedTestScreen(
                     Text(text = "Berhenti", fontSize = 17.sp)
                 }
             } else {
-                Button(
-                    onClick = { start() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(50),
-                ) {
-                    Text(
-                        text = if (phase == SpeedTestPhase.DONE) "Tes lagi" else "Mulai tes",
-                        fontSize = 17.sp,
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(
+                        onClick = { start() },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(50),
+                    ) {
+                        Text(
+                            text = if (phase == SpeedTestPhase.DONE) "Tes lagi" else "Mulai tes",
+                            fontSize = 17.sp,
+                        )
+                    }
+                    val shareEntry = lastEntry ?: history.firstOrNull()
+                    if (shareEntry != null) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .clickable { share(shareEntry) },
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "Bagikan hasil",
+                                    fontSize = 17.sp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
                 }
                 TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
                     Text("Kembali")
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun GradeCard(grade: BufferbloatGrade, deltaMs: Int) {
+    val (container, content) = when (grade) {
+        BufferbloatGrade.A, BufferbloatGrade.B ->
+            Color(0xFF1B4D30) to Color(0xFF81C995)
+        BufferbloatGrade.C -> Color(0xFF4D3F1B) to Color(0xFFFDD663)
+        BufferbloatGrade.D, BufferbloatGrade.F ->
+            Color(0xFF4D1B1B) to Color(0xFFF28B82)
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(container),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = grade.letter,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = content,
+                )
+            }
+            Column(modifier = Modifier.padding(start = 14.dp)) {
+                Text(
+                    text = "Bufferbloat ${grade.letter} — ${grade.label}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = "Latensi naik $deltaMs ms saat jaringan sibuk",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryCard(entry: SpeedTestEntry, onDelete: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = formatEntryTime(entry.atMs),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "▼ ${SpeedFormatter.formatDisplayMbps(entry.downloadMbps)}  " +
+                        "▲ ${SpeedFormatter.formatDisplayMbps(entry.uploadMbps)}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = "×",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .clip(CircleShape)
+                        .clickable { onDelete() }
+                        .padding(horizontal = 6.dp),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    if (entry.networkLabel.isNotBlank()) {
+                        Text(
+                            text = entry.networkLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        text = "Ping ${entry.pingMs.roundToInt()} ms",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                entry.grade?.let { grade ->
+                    val color = when (grade) {
+                        BufferbloatGrade.A, BufferbloatGrade.B -> Color(0xFF81C995)
+                        BufferbloatGrade.C -> Color(0xFFFDD663)
+                        BufferbloatGrade.D, BufferbloatGrade.F -> Color(0xFFF28B82)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = grade.letter,
+                            fontWeight = FontWeight.Bold,
+                            color = color,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrendSparkline(values: List<Double>) {
+    val color = MaterialTheme.colorScheme.primary
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp),
+    ) {
+        if (values.size < 2) return@Canvas
+        val max = values.max().coerceAtLeast(1.0)
+        val min = values.min()
+        val range = (max - min).coerceAtLeast(1.0)
+        val points = values.mapIndexed { index, value ->
+            Offset(
+                x = size.width * index / (values.size - 1),
+                y = size.height * (0.85f - 0.7f * ((value - min) / range).toFloat()),
+            )
+        }
+        for (i in 0 until points.size - 1) {
+            drawLine(color, points[i], points[i + 1], strokeWidth = 4f, cap = StrokeCap.Round)
+        }
+        points.forEach { drawCircle(color, radius = 6f, center = it) }
+    }
+}
+
+private fun formatEntryTime(atMs: Long): String {
+    val now = Calendar.getInstance()
+    val then = Calendar.getInstance().apply { timeInMillis = atMs }
+    val time = SimpleDateFormat("HH.mm", Locale("id", "ID")).format(Date(atMs))
+    val sameDay = now.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
+        now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
+    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+    val isYesterday = yesterday.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
+        yesterday.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
+    return when {
+        sameDay -> "Hari ini $time"
+        isYesterday -> "Kemarin $time"
+        else -> SimpleDateFormat("d MMM HH.mm", Locale("id", "ID")).format(Date(atMs))
     }
 }
 

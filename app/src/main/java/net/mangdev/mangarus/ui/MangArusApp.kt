@@ -302,6 +302,15 @@ fun MangArusApp(
         { goToDestination(Destination.PENGATURAN) }
     }
     var showSpeedTest by remember { mutableStateOf(false) }
+    val speedTestHistory = remember {
+        net.mangdev.mangarus.data.SpeedTestHistory(context)
+    }
+    var speedTestEntries by remember {
+        mutableStateOf<List<net.mangdev.mangarus.speedtest.SpeedTestEntry>>(emptyList())
+    }
+    LaunchedEffect(Unit) {
+        speedTestEntries = speedTestHistory.load()
+    }
     val onSpeedTestClick: () -> Unit = remember {
         { showSpeedTest = true }
     }
@@ -342,13 +351,28 @@ fun MangArusApp(
             lastDownMbps = prefs.lastSpeedtestDownMbps,
             lastUpMbps = prefs.lastSpeedtestUpMbps,
             hasLastResult = prefs.lastSpeedtestAtMs > 0L,
-            onResult = { down, up ->
+            history = speedTestEntries,
+            onResult = { entry ->
+                speedTestEntries = (listOf(entry) + speedTestEntries).take(50)
                 scope.launch {
-                    preferences.recordSpeedtest(down, up, System.currentTimeMillis())
+                    preferences.recordSpeedtest(
+                        entry.downloadMbps,
+                        entry.uploadMbps,
+                        entry.atMs,
+                    )
+                    speedTestHistory.save(speedTestEntries)
                     runCatching {
                         net.mangdev.mangarus.widget.WidgetUpdater.updateAll(context)
                     }
                 }
+            },
+            onDeleteEntry = { entry ->
+                speedTestEntries = speedTestEntries.filterNot { it.atMs == entry.atMs }
+                scope.launch { speedTestHistory.save(speedTestEntries) }
+            },
+            onClearHistory = {
+                speedTestEntries = emptyList()
+                scope.launch { speedTestHistory.save(emptyList()) }
             },
             onClose = { showSpeedTest = false },
         )

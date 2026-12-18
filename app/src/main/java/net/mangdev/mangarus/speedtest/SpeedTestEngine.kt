@@ -25,6 +25,7 @@ data class SpeedTestProgress(
     val loadedLatencyMs: Double? = null,
     val downloadMbps: Double? = null,
     val uploadMbps: Double? = null,
+    val bytesUsed: Long = 0L,
 )
 
 /**
@@ -75,7 +76,7 @@ class SpeedTestEngine {
 
         // --- Download with loaded-latency sampling ---
         val loadedSamples = ConcurrentLinkedQueue<Double>()
-        val downloadMbps = coroutineScope {
+        val (downloadMbps, downloadBytes) = coroutineScope {
             val latencyJob = launch(Dispatchers.IO) {
                 delay(2_500)
                 while (isActive && !cancelled) {
@@ -99,22 +100,24 @@ class SpeedTestEngine {
         onProgress(progress)
 
         // --- Upload ---
-        val uploadMbps = runTransfer(download = false) { live ->
+        val (uploadMbps, uploadBytes) = runTransfer(download = false) { live ->
             onProgress(progress.copy(liveMbps = live))
         }
         progress = progress.copy(
             phase = SpeedTestPhase.DONE,
             liveMbps = uploadMbps,
             uploadMbps = uploadMbps,
+            bytesUsed = downloadBytes + uploadBytes,
         )
         onProgress(progress)
         return progress
     }
 
+    /** Returns median Mbps to total bytes transferred. */
     private suspend fun runTransfer(
         download: Boolean,
         onLive: (Double) -> Unit,
-    ): Double = coroutineScope {
+    ): Pair<Double, Long> = coroutineScope {
         val totalBytes = AtomicLong(0)
         val startedAt = System.nanoTime()
         val windowRates = mutableListOf<Double>()
@@ -153,7 +156,7 @@ class SpeedTestEngine {
         if (windowRates.isEmpty()) {
             throw IllegalStateException("Tidak ada data yang terukur.")
         }
-        median(windowRates)
+        median(windowRates) to totalBytes.get()
     }
 
     private fun downloadStream(totalBytes: AtomicLong, startedAt: Long) {
@@ -217,7 +220,7 @@ class SpeedTestEngine {
             readTimeout = 15_000
             useCaches = false
             setRequestProperty("Cache-Control", "no-store")
-            setRequestProperty("User-Agent", "MangArus/0.6.0")
+            setRequestProperty("User-Agent", "MangArus")
         }
         activeConnections += connection
         return connection

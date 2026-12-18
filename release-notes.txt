@@ -1,2 +1,4 @@
-MangArus 0.7.1 (status bar tema terang)
-- Ikon status bar & navigasi kini gelap di tema terang (sebelumnya hilang putih di atas putih).
+MangArus 0.8.0 (speedtest v2)
+- Riwayat hasil tes tersimpan di perangkat + tren download.
+- Grade bufferbloat A–F dari latensi terbebani.
+- Info jaringan + IP publik (tersamar), data terpakai per tes, bagikan hasil.
