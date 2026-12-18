@@ -1,4 +1,3 @@
-MangArus 0.8.0 (speedtest v2)
-- Riwayat hasil tes tersimpan di perangkat + tren download.
-- Grade bufferbloat A–F dari latensi terbebani.
-- Info jaringan + IP publik (tersamar), data terpakai per tes, bagikan hasil.
+MangArus 0.8.1 (perbaikan upload speedtest)
+- Upload memakai request fixed-length (Cloudflare me-reset upload chunked).
+- Stream yang reset menyambung ulang, tes tidak langsung gagal.

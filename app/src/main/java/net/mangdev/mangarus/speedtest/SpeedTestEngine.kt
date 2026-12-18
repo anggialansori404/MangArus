@@ -171,6 +171,9 @@ class SpeedTestEngine {
                         totalBytes.addAndGet(read.toLong())
                     }
                 }
+            } catch (e: Exception) {
+                // A reset stream reconnects; only cancellation stops the test.
+                if (cancelled) throw SpeedTestCancelled()
             } finally {
                 activeConnections.remove(connection)
                 runCatching { connection.disconnect() }
@@ -181,20 +184,32 @@ class SpeedTestEngine {
     private fun uploadStream(totalBytes: AtomicLong, startedAt: Long) {
         val chunk = ByteArray(256 * 1024) { (it % 251).toByte() }
         while (!cancelled && elapsedSeconds(startedAt) < TRANSFER_SECONDS) {
+            // Cloudflare __up resets chunked uploads; fixed-length requests
+            // (like the web speedtest) complete cleanly. Each request is
+            // capped, the loop reopens until the transfer window ends.
+            val requestBytes = UPLOAD_REQUEST_BYTES
             val connection = open("$BASE/__up").apply {
                 requestMethod = "POST"
                 doOutput = true
-                setChunkedStreamingMode(chunk.size)
+                setFixedLengthStreamingMode(requestBytes)
                 setRequestProperty("Content-Type", "application/octet-stream")
             }
             try {
                 connection.outputStream.use { output ->
-                    while (!cancelled && elapsedSeconds(startedAt) < TRANSFER_SECONDS) {
-                        output.write(chunk)
-                        totalBytes.addAndGet(chunk.size.toLong())
+                    var sent = 0L
+                    while (!cancelled && sent < requestBytes &&
+                        elapsedSeconds(startedAt) < TRANSFER_SECONDS
+                    ) {
+                        val toWrite = minOf(chunk.size.toLong(), requestBytes - sent).toInt()
+                        output.write(chunk, 0, toWrite)
+                        sent += toWrite
+                        totalBytes.addAndGet(toWrite.toLong())
                     }
                 }
                 runCatching { connection.responseCode }
+            } catch (e: Exception) {
+                if (cancelled) throw SpeedTestCancelled()
+                // Reset mid-upload: reconnect and keep measuring.
             } finally {
                 activeConnections.remove(connection)
                 runCatching { connection.disconnect() }
@@ -243,5 +258,6 @@ class SpeedTestEngine {
         private const val STREAMS = 4
         private const val TRANSFER_SECONDS = 10.0
         private const val WARMUP_SECONDS = 2.0
+        private const val UPLOAD_REQUEST_BYTES = 10_000_000L
     }
 }
