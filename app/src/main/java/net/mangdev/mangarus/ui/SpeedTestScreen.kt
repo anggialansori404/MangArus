@@ -263,7 +263,7 @@ fun SpeedTestScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(252.dp),
+                        .height(292.dp),
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     SpeedGauge(
@@ -276,7 +276,7 @@ fun SpeedTestScreen(
                     )
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(top = 128.dp),
+                        modifier = Modifier.padding(top = 178.dp),
                     ) {
                         Text(
                             text = if (phase == null) {
@@ -737,13 +737,13 @@ private fun SpeedGauge(mbps: Double, color: Color) {
             color = needle,
             start = center,
             end = Offset(
-                center.x + (radius - 30f) * cos(needleAngle).toFloat(),
-                center.y + (radius - 30f) * sin(needleAngle).toFloat(),
+                center.x + (radius - 64f) * cos(needleAngle).toFloat(),
+                center.y + (radius - 64f) * sin(needleAngle).toFloat(),
             ),
             strokeWidth = 6f,
             cap = StrokeCap.Round,
         )
-        drawCircle(color = needle, radius = 11f, center = center)
+        drawCircle(color = needle, radius = 9f, center = center)
     }
 }
 

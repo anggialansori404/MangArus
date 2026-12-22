@@ -1,3 +1,2 @@
-MangArus 0.9.1
-- Menu tes kecepatan selalu mulai dari 0 (hasil terakhir tetap di riwayat).
-- Provider Wi-Fi IndiHome tidak lagi terbaca Telkomsel (pemetaan ASN).
+MangArus 0.9.2
+- Jarum gauge tidak lagi menembus angka besar; angka di bawah poros jarum.
