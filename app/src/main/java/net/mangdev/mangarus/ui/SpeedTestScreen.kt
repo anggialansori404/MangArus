@@ -130,20 +130,24 @@ fun SpeedTestScreen(
             try {
                 val info = runCatching { NetworkInfoProvider.fetch(context) }.getOrNull()
                 if (info != null) networkInfo = info
+                // Engine callbacks arrive on IO threads; marshal every state
+                // mutation to main or Compose can crash iterating samples.
                 val result = engine.run { update ->
-                    progress = update
-                    val live = update.liveMbps
-                    if (live != null) {
-                        when (update.phase) {
-                            SpeedTestPhase.DOWNLOAD -> {
-                                downSamples.add(live)
-                                if (downSamples.size > 160) downSamples.removeAt(0)
+                    scope.launch {
+                        progress = update
+                        val live = update.liveMbps
+                        if (live != null) {
+                            when (update.phase) {
+                                SpeedTestPhase.DOWNLOAD -> {
+                                    downSamples.add(live)
+                                    if (downSamples.size > 160) downSamples.removeAt(0)
+                                }
+                                SpeedTestPhase.UPLOAD -> {
+                                    upSamples.add(live)
+                                    if (upSamples.size > 160) upSamples.removeAt(0)
+                                }
+                                else -> Unit
                             }
-                            SpeedTestPhase.UPLOAD -> {
-                                upSamples.add(live)
-                                if (upSamples.size > 160) upSamples.removeAt(0)
-                            }
-                            else -> Unit
                         }
                     }
                 }
@@ -790,11 +794,12 @@ private fun AreaChart(samples: List<Double>, color: Color) {
             end = Offset(size.width, size.height - 1f),
             strokeWidth = 2f,
         )
-        if (samples.size < 2) return@Canvas
-        val maxValue = (samples.maxOrNull() ?: 1.0).coerceAtLeast(1.0) * 1.15
-        val stepX = size.width / (samples.size - 1)
+        val snapshot = samples.toList()
+        if (snapshot.size < 2) return@Canvas
+        val maxValue = (snapshot.maxOrNull() ?: 1.0).coerceAtLeast(1.0) * 1.15
+        val stepX = size.width / (snapshot.size - 1)
         val linePath = Path()
-        samples.forEachIndexed { index, value ->
+        snapshot.forEachIndexed { index, value ->
             val x = index * stepX
             val y = size.height - (value / maxValue * size.height).toFloat()
             if (index == 0) linePath.moveTo(x, y) else linePath.lineTo(x, y)
