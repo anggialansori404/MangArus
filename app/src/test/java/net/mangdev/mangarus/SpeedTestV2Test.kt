@@ -22,3 +22,24 @@ class SpeedTestV2Test {
         assertEquals("2404:6800:…", NetworkInfoProvider.maskIp("2404:6800:4001::1"))
     }
 }
+
+class ProviderNameTest {
+    @org.junit.Test
+    fun indonesianProviders() {
+        org.junit.Assert.assertEquals(
+            "Telkom Indonesia (IndiHome)",
+            net.mangdev.mangarus.speedtest.NetworkInfoProvider
+                .cleanProviderName("PT Telekomunikasi Indonesia", isWifi = true),
+        )
+        org.junit.Assert.assertEquals(
+            "Telkomsel",
+            net.mangdev.mangarus.speedtest.NetworkInfoProvider
+                .cleanProviderName("PT Telekomunikasi Selular", isWifi = false),
+        )
+        org.junit.Assert.assertEquals(
+            "Biznet",
+            net.mangdev.mangarus.speedtest.NetworkInfoProvider
+                .cleanProviderName("Biznet Networks", isWifi = true),
+        )
+    }
+}

@@ -7,47 +7,114 @@ import android.net.wifi.WifiManager
 import android.telephony.TelephonyManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class NetworkInfo(val label: String, val maskedIp: String?)
-
 /**
- * Real network identity for the speedtest subtitle/history. SSID needs
- * location permission on modern Android; without it the label honestly
- * falls back to "Wi-Fi" / operator name. Public IP via Cloudflare trace,
- * masked for display.
+ * Provider-first network identity: label leads with transport + provider
+ * ("Wi-Fi · Telkom Indonesia (IndiHome)", "Data seluler · Telkomsel"),
+ * detail line carries city + masked IP. ISP/city from ipwho.is (free, no
+ * key); cellular operator from SIM first. Falls back honestly when the
+ * lookup fails.
  */
+data class NetworkInfo(
+    val label: String,
+    val maskedIp: String?,
+    val provider: String? = null,
+    val city: String? = null,
+) {
+    val detailLine: String?
+        get() = listOfNotNull(city, maskedIp?.let { "IP $it" })
+            .joinToString(" · ").ifBlank { null }
+}
+
 object NetworkInfoProvider {
 
     suspend fun fetch(context: Context): NetworkInfo = withContext(Dispatchers.IO) {
-        val label = runCatching { transportLabel(context) }.getOrDefault("Jaringan")
-        val ip = runCatching { fetchPublicIp() }.getOrNull()
-        NetworkInfo(label = label, maskedIp = ip?.let { maskIp(it) })
+        val transport = runCatching { transportOf(context) }.getOrDefault(Transport.OTHER)
+        val ssid = if (transport == Transport.WIFI) {
+            runCatching { wifiSsid(context) }.getOrNull()
+        } else {
+            null
+        }
+        val operator = if (transport == Transport.CELLULAR) {
+            runCatching {
+                context.getSystemService(TelephonyManager::class.java)?.networkOperatorName
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+        val lookup = runCatching { fetchIspLookup() }.getOrNull()
+        val isp = lookup?.isp?.let { cleanProviderName(it, transport) }
+        val provider = operator?.let { cleanProviderName(it, transport) } ?: isp
+        val maskedIp = lookup?.ip?.let { maskIp(it) }
+            ?: runCatching { fetchPublicIp() }.getOrNull()?.let { maskIp(it) }
+
+        val label = when (transport) {
+            Transport.WIFI -> buildString {
+                append("Wi-Fi")
+                if (!ssid.isNullOrBlank()) append(" $ssid")
+                if (provider != null) append(" · $provider")
+            }
+            Transport.CELLULAR -> buildString {
+                append("Data seluler")
+                if (provider != null) append(" · $provider")
+            }
+            Transport.ETHERNET -> buildString {
+                append("Ethernet")
+                if (provider != null) append(" · $provider")
+            }
+            Transport.OTHER -> provider ?: "Jaringan"
+        }
+        NetworkInfo(
+            label = label,
+            maskedIp = maskedIp,
+            provider = provider,
+            city = lookup?.city,
+        )
     }
 
-    private fun transportLabel(context: Context): String {
+    private enum class Transport { WIFI, CELLULAR, ETHERNET, OTHER }
+
+    private fun transportOf(context: Context): Transport {
         val cm = context.getSystemService(ConnectivityManager::class.java)
-        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork) ?: return Transport.OTHER
         return when {
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> {
-                val wifi = context.applicationContext
-                    .getSystemService(WifiManager::class.java)
-                @Suppress("DEPRECATION")
-                val ssid = wifi?.connectionInfo?.ssid?.trim('"')
-                if (!ssid.isNullOrBlank() && ssid != "<unknown ssid>") {
-                    "Wi-Fi $ssid"
-                } else {
-                    "Wi-Fi"
-                }
-            }
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> {
-                val operator = context.getSystemService(TelephonyManager::class.java)
-                    ?.networkOperatorName
-                if (!operator.isNullOrBlank()) "Data seluler $operator" else "Data seluler"
-            }
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true -> "Ethernet"
-            else -> "Jaringan"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Transport.WIFI
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Transport.CELLULAR
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Transport.ETHERNET
+            else -> Transport.OTHER
+        }
+    }
+
+    private fun wifiSsid(context: Context): String? {
+        val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
+        @Suppress("DEPRECATION")
+        val ssid = wifi?.connectionInfo?.ssid?.trim('"')
+        return ssid?.takeIf { it.isNotBlank() && it != "<unknown ssid>" }
+    }
+
+    private data class IspLookup(val ip: String?, val isp: String?, val city: String?)
+
+    private fun fetchIspLookup(): IspLookup {
+        val connection = URL("https://ipwho.is/?fields=ip,city,connection")
+            .openConnection() as HttpURLConnection
+        connection.connectTimeout = 8_000
+        connection.readTimeout = 8_000
+        connection.setRequestProperty("User-Agent", "MangArus")
+        return try {
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val json = JSONObject(body)
+            val conn = json.optJSONObject("connection")
+            IspLookup(
+                ip = json.optString("ip").ifBlank { null },
+                isp = conn?.optString("isp")?.ifBlank { null }
+                    ?: conn?.optString("org")?.ifBlank { null },
+                city = json.optString("city").ifBlank { null },
+            )
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -65,6 +132,32 @@ object NetworkInfoProvider {
             connection.disconnect()
         }
     }
+
+    /** Friendly provider names for Indonesian ISPs/operators. */
+    fun cleanProviderName(raw: String, isWifi: Boolean): String {
+        val name = raw.trim()
+        val lower = name.lowercase()
+        return when {
+            "telekomunikasi selular" in lower || "telkomsel" in lower -> "Telkomsel"
+            "telekomunikasi indonesia" in lower || "telkom" in lower ->
+                if (isWifi) "Telkom Indonesia (IndiHome)" else "Telkom Indonesia"
+            "indosat" in lower -> "Indosat"
+            "xl axiata" in lower || lower == "xl" -> "XL Axiata"
+            "smartfren" in lower -> "Smartfren"
+            "biznet" in lower -> "Biznet"
+            "myrepublic" in lower -> "MyRepublic"
+            "link net" in lower || "first media" in lower -> "First Media"
+            "iconnet" in lower || "indonesia commets plus" in lower -> "Iconnet"
+            "tri" == lower || "3 indonesia" in lower || "hutchison" in lower -> "Tri"
+            else -> name
+                .removePrefix("PT ").removePrefix("PT. ")
+                .removeSuffix(", PT").removeSuffix(" Tbk").removeSuffix(", Tbk")
+                .trim()
+        }
+    }
+
+    private fun cleanProviderName(raw: String, transport: Transport): String =
+        cleanProviderName(raw, transport == Transport.WIFI)
 
     fun maskIp(ip: String): String {
         val v4 = ip.split(".")

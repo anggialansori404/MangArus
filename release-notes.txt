@@ -1,3 +1,4 @@
-MangArus 0.8.4 (gauge speedtest mulus)
-- Angka + bar speedtest bergerak mulus (sampel 100ms + smoothing + animasi).
-- Hasil akhir tetap median window 500ms, tidak berubah.
+MangArus 0.9.0 (speedtest remake F2)
+- Gauge jarum ala nPerf + chart live ala Cloudflare (download oranye, upload ungu).
+- Deteksi provider: Wi-Fi menampilkan ISP (mis. Telkom Indonesia/IndiHome), seluler menampilkan operator (mis. Telkomsel), plus kota + IP tersamar.
+- Kartu Latency/Jitter/Packet loss, estimasi browsing/streaming.

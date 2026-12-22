@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,7 +44,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,7 +70,10 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.cos
 import kotlin.math.ln
+import kotlin.math.log10
+import kotlin.math.sin
 import kotlin.math.roundToInt
 
 /**
@@ -94,6 +101,8 @@ fun SpeedTestScreen(
     var job by remember { mutableStateOf<Job?>(null) }
     var networkInfo by remember { mutableStateOf<NetworkInfo?>(null) }
     var lastEntry by remember { mutableStateOf<SpeedTestEntry?>(null) }
+    val downSamples = remember { mutableStateListOf<Double>() }
+    val upSamples = remember { mutableStateListOf<Double>() }
     val running = job?.isActive == true
 
     LaunchedEffect(Unit) {
@@ -114,12 +123,30 @@ fun SpeedTestScreen(
 
     fun start() {
         error = null
+        downSamples.clear()
+        upSamples.clear()
         progress = SpeedTestProgress(SpeedTestPhase.PING)
         job = scope.launch {
             try {
                 val info = runCatching { NetworkInfoProvider.fetch(context) }.getOrNull()
                 if (info != null) networkInfo = info
-                val result = engine.run { progress = it }
+                val result = engine.run { update ->
+                    progress = update
+                    val live = update.liveMbps
+                    if (live != null) {
+                        when (update.phase) {
+                            SpeedTestPhase.DOWNLOAD -> {
+                                downSamples.add(live)
+                                if (downSamples.size > 160) downSamples.removeAt(0)
+                            }
+                            SpeedTestPhase.UPLOAD -> {
+                                upSamples.add(live)
+                                if (upSamples.size > 160) upSamples.removeAt(0)
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
                 val down = result.downloadMbps
                 val up = result.uploadMbps
                 if (down != null && up != null) {
@@ -195,12 +222,8 @@ fun SpeedTestScreen(
         SpeedTestPhase.DONE -> "Mbps download"
         null -> if (hasLastResult) "Mbps download · tes terakhir" else "Mbps"
     }
-    val subtitle = networkInfo?.let { info ->
-        buildString {
-            append(info.label)
-            info.maskedIp?.let { append(" · IP $it") }
-        }
-    } ?: "Server Cloudflare"
+    val subtitle = networkInfo?.label ?: "Server Cloudflare"
+    val detailLine = networkInfo?.detailLine
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -224,82 +247,123 @@ fun SpeedTestScreen(
                     subtitle = subtitle,
                     chipLabel = "Cloudflare",
                 )
-                Spacer(Modifier.height(20.dp))
+                if (detailLine != null) {
+                    Text(
+                        text = detailLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                // nPerf-style semicircle gauge with needle.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(280.dp),
-                    contentAlignment = Alignment.Center,
+                        .height(252.dp),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    SpeedArc(mbps = animatedMbps.toDouble())
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    SpeedGauge(
+                        mbps = animatedMbps.toDouble(),
+                        color = if (phase == SpeedTestPhase.UPLOAD) {
+                            Color(0xFFA882FA)
+                        } else {
+                            Color(0xFFF6821F)
+                        },
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(top = 128.dp),
+                    ) {
                         Text(
                             text = if (phase == null && !hasLastResult) {
                                 "—"
                             } else {
                                 SpeedFormatter.formatDisplayMbps(animatedMbps.toDouble())
                             },
-                            fontSize = 64.sp,
+                            fontSize = 56.sp,
                             fontWeight = FontWeight.Light,
                         )
                         Text(
                             text = displayLabel,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    PhaseChip("Ping", phase == SpeedTestPhase.PING)
-                    Spacer(Modifier.size(8.dp))
-                    PhaseChip(
-                        "Download",
-                        phase == SpeedTestPhase.DOWNLOAD || phase == SpeedTestPhase.DONE,
-                    )
-                    Spacer(Modifier.size(8.dp))
-                    PhaseChip("Upload", phase == SpeedTestPhase.UPLOAD)
-                }
-                Spacer(Modifier.height(28.dp))
-                MetricRow("Ping", progress?.pingMs?.let { "${it.roundToInt()} ms" })
-                MetricRow("Jitter", progress?.jitterMs?.let { "${it.roundToInt()} ms" })
-                MetricRow(
-                    "Packet loss",
-                    progress?.packetLossPercent?.let {
-                        "${SpeedFormatter.formatDisplayMbps(it)}%"
+                // Cloudflare-style live area charts.
+                ChartRow(
+                    label = "Download",
+                    valueMbps = when (phase) {
+                        SpeedTestPhase.DOWNLOAD -> progress?.liveMbps
+                        SpeedTestPhase.DONE, SpeedTestPhase.UPLOAD ->
+                            progress?.downloadMbps
+                        else -> if (hasLastResult) lastDownMbps else null
                     },
+                    samples = downSamples,
+                    color = Color(0xFFF6821F),
                 )
-                MetricRow(
-                    "Latensi terbebani download",
-                    progress?.loadedLatencyMs?.let { "${it.roundToInt()} ms" },
+                Spacer(Modifier.height(14.dp))
+                ChartRow(
+                    label = "Upload",
+                    valueMbps = when (phase) {
+                        SpeedTestPhase.UPLOAD -> progress?.liveMbps
+                        SpeedTestPhase.DONE -> progress?.uploadMbps
+                        else -> if (hasLastResult) lastUpMbps else null
+                    },
+                    samples = upSamples,
+                    color = Color(0xFFA882FA),
                 )
-                MetricRow(
-                    "Latensi terbebani upload",
-                    progress?.loadedUploadLatencyMs?.let { "${it.roundToInt()} ms" },
-                )
+                Spacer(Modifier.height(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricCard(
+                        label = "Latency",
+                        value = progress?.pingMs?.let { "${it.roundToInt()} ms" },
+                        sub = run {
+                            val d = progress?.loadedLatencyMs
+                            val u = progress?.loadedUploadLatencyMs
+                            if (d != null || u != null) {
+                                "↓${d?.roundToInt() ?: "—"} ↑${u?.roundToInt() ?: "—"}"
+                            } else {
+                                null
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    MetricCard(
+                        label = "Jitter",
+                        value = progress?.jitterMs?.let { "${it.roundToInt()} ms" },
+                        sub = null,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MetricCard(
+                        label = "Packet loss",
+                        value = progress?.packetLossPercent?.let {
+                            "${SpeedFormatter.formatDisplayMbps(it)}%"
+                        },
+                        sub = null,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (phase == SpeedTestPhase.DONE) {
-                    Spacer(Modifier.height(10.dp))
-                    MetricRow(
-                        "Download",
-                        progress?.downloadMbps?.let {
-                            "${SpeedFormatter.formatDisplayMbps(it)} Mbps"
-                        },
+                    val down = progress?.downloadMbps ?: 0.0
+                    val ping = progress?.pingMs ?: 0.0
+                    val loss = progress?.packetLossPercent ?: 0.0
+                    Spacer(Modifier.height(18.dp))
+                    EstimateBar(
+                        label = "Browsing (estimasi)",
+                        percent = estimateBrowsing(down, ping, loss),
                     )
-                    MetricRow(
-                        "Upload",
-                        progress?.uploadMbps?.let {
-                            "${SpeedFormatter.formatDisplayMbps(it)} Mbps"
-                        },
+                    Spacer(Modifier.height(12.dp))
+                    EstimateBar(
+                        label = "Streaming (estimasi)",
+                        percent = estimateStreaming(down, loss),
                     )
-                    val ping = progress?.pingMs
                     val loadedDown = progress?.loadedLatencyMs
                     val loadedUp = progress?.loadedUploadLatencyMs
                     val worst = listOfNotNull(loadedDown, loadedUp).maxOrNull()
-                    if (ping != null && worst != null) {
-                        Spacer(Modifier.height(14.dp))
+                    if (worst != null) {
+                        Spacer(Modifier.height(16.dp))
                         GradeCard(
                             grade = BufferbloatGrade.fromDeltaMs(worst - ping),
                             deltaMs = (worst - ping).roundToInt(),
@@ -318,7 +382,7 @@ fun SpeedTestScreen(
                     }
                     val bytes = progress?.bytesUsed ?: 0L
                     if (bytes > 0L) {
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(12.dp))
                         Text(
                             text = "Data terpakai tes ini: ${UsageFormatter.formatBytes(bytes)}",
                             style = MaterialTheme.typography.bodyMedium,
@@ -611,23 +675,29 @@ private fun formatEntryTime(atMs: Long): String {
     }
 }
 
+
+
+
+
+/** nPerf-style semicircle gauge: log scale 0..300 Mbps, needle + arc. */
 @Composable
-private fun SpeedArc(mbps: Double) {
+private fun SpeedGauge(mbps: Double, color: Color) {
     val track = MaterialTheme.colorScheme.surfaceVariant
-    val arc = MaterialTheme.colorScheme.primary
-    // Log scale so 10..1000 Mbps all read sensibly on one arc.
+    val needle = MaterialTheme.colorScheme.onSurface
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val fraction = if (mbps <= 0.0) 0f else {
-        (ln(1.0 + mbps) / ln(1.0 + 1000.0)).toFloat().coerceIn(0f, 1f)
+        (log10(1.0 + mbps) / log10(301.0)).toFloat().coerceIn(0f, 1f)
     }
-    Canvas(modifier = Modifier.size(260.dp)) {
-        val stroke = 10f
-        val inset = stroke / 2f + 4f
-        val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
-        val topLeft = Offset(inset, inset)
+    Canvas(modifier = Modifier.size(width = 300.dp, height = 190.dp)) {
+        val stroke = 16f
+        val radius = (size.width / 2f) - 34f
+        val center = Offset(size.width / 2f, radius + 26f)
+        val arcSize = Size(radius * 2, radius * 2)
+        val topLeft = Offset(center.x - radius, center.y - radius)
         drawArc(
             color = track,
-            startAngle = 135f,
-            sweepAngle = 270f,
+            startAngle = 180f,
+            sweepAngle = 180f,
             useCenter = false,
             topLeft = topLeft,
             size = arcSize,
@@ -635,61 +705,195 @@ private fun SpeedArc(mbps: Double) {
         )
         if (fraction > 0f) {
             drawArc(
-                color = arc,
-                startAngle = 135f,
-                sweepAngle = 270f * fraction,
+                color = color,
+                startAngle = 180f,
+                sweepAngle = 180f * fraction,
                 useCenter = false,
                 topLeft = topLeft,
                 size = arcSize,
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
         }
-    }
-}
-
-@Composable
-private fun PhaseChip(label: String, active: Boolean) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(
-                if (active) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                },
-            )
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (active) {
-                MaterialTheme.colorScheme.onPrimary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+        // Scale labels.
+        val paint = android.graphics.Paint().apply {
+            this.color = labelColor.toArgb()
+            textSize = 30f
+            textAlign = android.graphics.Paint.Align.CENTER
+            isAntiAlias = true
+        }
+        listOf(0, 10, 50, 100, 300).forEach { value ->
+            val f = log10(1.0 + value) / log10(301.0)
+            val angle = Math.toRadians(180.0 + 180.0 * f)
+            val lx = center.x + (radius + 30f) * cos(angle).toFloat()
+            val ly = center.y + (radius + 30f) * sin(angle).toFloat() + 10f
+            drawContext.canvas.nativeCanvas.drawText(value.toString(), lx, ly, paint)
+        }
+        // Needle.
+        val needleAngle = Math.toRadians(180.0 + 180.0 * fraction)
+        drawLine(
+            color = needle,
+            start = center,
+            end = Offset(
+                center.x + (radius - 30f) * cos(needleAngle).toFloat(),
+                center.y + (radius - 30f) * sin(needleAngle).toFloat(),
+            ),
+            strokeWidth = 6f,
+            cap = StrokeCap.Round,
         )
+        drawCircle(color = needle, radius = 11f, center = center)
+    }
+}
+
+/** Cloudflare-style label + value + live area chart. */
+@Composable
+private fun ChartRow(
+    label: String,
+    valueMbps: Double?,
+    samples: List<Double>,
+    color: Color,
+) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = color,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = valueMbps?.let {
+                    "${SpeedFormatter.formatDisplayMbps(it)} Mbps"
+                } ?: "— Mbps",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        AreaChart(samples = samples, color = color)
     }
 }
 
 @Composable
-private fun MetricRow(label: String, value: String?) {
-    Row(
+private fun AreaChart(samples: List<Double>, color: Color) {
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 7.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .height(72.dp),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        drawLine(
+            color = track,
+            start = Offset(0f, size.height - 1f),
+            end = Offset(size.width, size.height - 1f),
+            strokeWidth = 2f,
         )
-        Text(
-            text = value ?: "—",
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
+        if (samples.size < 2) return@Canvas
+        val maxValue = (samples.maxOrNull() ?: 1.0).coerceAtLeast(1.0) * 1.15
+        val stepX = size.width / (samples.size - 1)
+        val linePath = Path()
+        samples.forEachIndexed { index, value ->
+            val x = index * stepX
+            val y = size.height - (value / maxValue * size.height).toFloat()
+            if (index == 0) linePath.moveTo(x, y) else linePath.lineTo(x, y)
+        }
+        val fillPath = Path().apply {
+            addPath(linePath)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        drawPath(path = fillPath, color = color.copy(alpha = 0.28f))
+        drawPath(
+            path = linePath,
+            color = color,
+            style = Stroke(width = 4f, cap = StrokeCap.Round),
         )
     }
+}
+
+@Composable
+private fun MetricCard(
+    label: String,
+    value: String?,
+    sub: String?,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value ?: "—",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = sub ?: " ",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EstimateBar(label: String, percent: Int) {
+    Column {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "$percent%",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(percent / 100f)
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFF81C995)),
+            )
+        }
+    }
+}
+
+/** Honest estimates from measured speed/latency/loss, labelled as such. */
+private fun estimateBrowsing(downMbps: Double, pingMs: Double, lossPercent: Double): Int {
+    val speedScore = (log10(1.0 + downMbps) / log10(101.0)) * 70.0
+    val latencyScore = (30.0 - (pingMs / 10.0)).coerceIn(0.0, 30.0)
+    return (speedScore + latencyScore - lossPercent * 2.0)
+        .roundToInt().coerceIn(0, 100)
+}
+
+private fun estimateStreaming(downMbps: Double, lossPercent: Double): Int {
+    val speedScore = (log10(1.0 + downMbps) / log10(51.0)) * 100.0
+    return (speedScore - lossPercent * 2.0).roundToInt().coerceIn(0, 100)
 }
