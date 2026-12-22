@@ -206,7 +206,6 @@ fun SpeedTestScreen(
         phase == SpeedTestPhase.DOWNLOAD || phase == SpeedTestPhase.UPLOAD ->
             progress?.liveMbps ?: 0.0
         phase == SpeedTestPhase.DONE -> progress?.downloadMbps ?: 0.0
-        hasLastResult -> lastDownMbps
         else -> 0.0
     }
     // Glide between engine samples instead of stepping.
@@ -220,7 +219,7 @@ fun SpeedTestScreen(
         SpeedTestPhase.DOWNLOAD -> "Mbps download"
         SpeedTestPhase.UPLOAD -> "Mbps upload"
         SpeedTestPhase.DONE -> "Mbps download"
-        null -> if (hasLastResult) "Mbps download · tes terakhir" else "Mbps"
+        null -> "Mbps"
     }
     val subtitle = networkInfo?.label ?: "Server Cloudflare"
     val detailLine = networkInfo?.detailLine
@@ -276,8 +275,8 @@ fun SpeedTestScreen(
                         modifier = Modifier.padding(top = 128.dp),
                     ) {
                         Text(
-                            text = if (phase == null && !hasLastResult) {
-                                "—"
+                            text = if (phase == null) {
+                                "0,0"
                             } else {
                                 SpeedFormatter.formatDisplayMbps(animatedMbps.toDouble())
                             },
@@ -298,7 +297,7 @@ fun SpeedTestScreen(
                         SpeedTestPhase.DOWNLOAD -> progress?.liveMbps
                         SpeedTestPhase.DONE, SpeedTestPhase.UPLOAD ->
                             progress?.downloadMbps
-                        else -> if (hasLastResult) lastDownMbps else null
+                        else -> null
                     },
                     samples = downSamples,
                     color = Color(0xFFF6821F),
@@ -309,7 +308,7 @@ fun SpeedTestScreen(
                     valueMbps = when (phase) {
                         SpeedTestPhase.UPLOAD -> progress?.liveMbps
                         SpeedTestPhase.DONE -> progress?.uploadMbps
-                        else -> if (hasLastResult) lastUpMbps else null
+                        else -> null
                     },
                     samples = upSamples,
                     color = Color(0xFFA882FA),

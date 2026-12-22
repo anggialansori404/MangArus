@@ -46,7 +46,7 @@ object NetworkInfoProvider {
             null
         }
         val lookup = runCatching { fetchIspLookup() }.getOrNull()
-        val isp = lookup?.isp?.let { cleanProviderName(it, transport) }
+        val isp = lookup?.let { providerFromLookup(it, transport) }
         val provider = operator?.let { cleanProviderName(it, transport) } ?: isp
         val maskedIp = lookup?.ip?.let { maskIp(it) }
             ?: runCatching { fetchPublicIp() }.getOrNull()?.let { maskIp(it) }
@@ -95,7 +95,12 @@ object NetworkInfoProvider {
         return ssid?.takeIf { it.isNotBlank() && it != "<unknown ssid>" }
     }
 
-    private data class IspLookup(val ip: String?, val isp: String?, val city: String?)
+    private data class IspLookup(
+        val ip: String?,
+        val isp: String?,
+        val city: String?,
+        val asn: Int?,
+    )
 
     private fun fetchIspLookup(): IspLookup {
         val connection = URL("https://ipwho.is/?fields=ip,city,connection")
@@ -112,6 +117,7 @@ object NetworkInfoProvider {
                 isp = conn?.optString("isp")?.ifBlank { null }
                     ?: conn?.optString("org")?.ifBlank { null },
                 city = json.optString("city").ifBlank { null },
+                asn = conn?.optInt("asn", -1)?.takeIf { it > 0 },
             )
         } finally {
             connection.disconnect()
@@ -138,7 +144,8 @@ object NetworkInfoProvider {
         val name = raw.trim()
         val lower = name.lowercase()
         return when {
-            "telekomunikasi selular" in lower || "telkomsel" in lower -> "Telkomsel"
+            "telekomunikasi selular" in lower || "telkomsel" in lower ->
+                if (isWifi) "Telkom Indonesia (IndiHome)" else "Telkomsel"
             "telekomunikasi indonesia" in lower || "telkom" in lower ->
                 if (isWifi) "Telkom Indonesia (IndiHome)" else "Telkom Indonesia"
             "indosat" in lower -> "Indosat"
@@ -158,6 +165,25 @@ object NetworkInfoProvider {
 
     private fun cleanProviderName(raw: String, transport: Transport): String =
         cleanProviderName(raw, transport == Transport.WIFI)
+
+    /**
+     * ASN wins over the ISP string: Telkom IPv6 space is sometimes labelled
+     * Telkomsel by geo-IP databases, which read wrong on home Wi-Fi.
+     */
+    private fun providerFromLookup(lookup: IspLookup, transport: Transport): String? {
+        val wifi = transport == Transport.WIFI
+        return when (lookup.asn) {
+            7713, 17974 -> if (wifi) "Telkom Indonesia (IndiHome)" else "Telkom Indonesia"
+            23693, 9340 -> if (wifi) "Telkom Indonesia (IndiHome)" else "Telkomsel"
+            4761 -> "Indosat"
+            24203, 131111 -> "XL Axiata"
+            45727 -> "Smartfren"
+            17451 -> "Biznet"
+            63859 -> "MyRepublic"
+            9341 -> "First Media"
+            else -> lookup.isp?.let { cleanProviderName(it, transport) }
+        }
+    }
 
     fun maskIp(ip: String): String {
         val v4 = ip.split(".")

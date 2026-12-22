@@ -1,4 +1,3 @@
-MangArus 0.9.0 (speedtest remake F2)
-- Gauge jarum ala nPerf + chart live ala Cloudflare (download oranye, upload ungu).
-- Deteksi provider: Wi-Fi menampilkan ISP (mis. Telkom Indonesia/IndiHome), seluler menampilkan operator (mis. Telkomsel), plus kota + IP tersamar.
-- Kartu Latency/Jitter/Packet loss, estimasi browsing/streaming.
+MangArus 0.9.1
+- Menu tes kecepatan selalu mulai dari 0 (hasil terakhir tetap di riwayat).
+- Provider Wi-Fi IndiHome tidak lagi terbaca Telkomsel (pemetaan ASN).
