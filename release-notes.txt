@@ -1,3 +1,3 @@
-MangArus 0.8.3 (Tentang)
-- Dialog Tentang compact ala MangDrive dengan app icon asli.
-- Versi + kanal, pengembang, server tes, repositori.
+MangArus 0.8.4 (gauge speedtest mulus)
+- Angka + bar speedtest bergerak mulus (sampel 100ms + smoothing + animasi).
+- Hasil akhir tetap median window 500ms, tidak berubah.

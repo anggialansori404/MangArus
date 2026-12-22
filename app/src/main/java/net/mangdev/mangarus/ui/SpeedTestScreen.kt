@@ -2,6 +2,8 @@ package net.mangdev.mangarus.ui
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -180,6 +182,12 @@ fun SpeedTestScreen(
         hasLastResult -> lastDownMbps
         else -> 0.0
     }
+    // Glide between engine samples instead of stepping.
+    val animatedMbps by animateFloatAsState(
+        targetValue = displayMbps.toFloat(),
+        animationSpec = tween(durationMillis = 350),
+        label = "speedGauge",
+    )
     val displayLabel = when (phase) {
         SpeedTestPhase.PING -> "Mengukur ping…"
         SpeedTestPhase.DOWNLOAD -> "Mbps download"
@@ -223,13 +231,13 @@ fun SpeedTestScreen(
                         .height(280.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    SpeedArc(mbps = displayMbps)
+                    SpeedArc(mbps = animatedMbps.toDouble())
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = if (phase == null && !hasLastResult) {
                                 "—"
                             } else {
-                                SpeedFormatter.formatDisplayMbps(displayMbps)
+                                SpeedFormatter.formatDisplayMbps(animatedMbps.toDouble())
                             },
                             fontSize = 64.sp,
                             fontWeight = FontWeight.Light,

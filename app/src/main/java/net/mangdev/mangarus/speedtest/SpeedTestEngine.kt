@@ -156,16 +156,30 @@ class SpeedTestEngine {
         var lastSampleAt = startedAt
 
         val sampler = launch(Dispatchers.Default) {
+            // Live display ticks every 100ms with EMA smoothing so the gauge
+            // glides like Ookla/Cloudflare instead of stepping twice a
+            // second. The reported result still uses 500ms window medians.
+            var smoothedMbps: Double? = null
+            var windowStartBytes = 0L
+            var windowStartAt = startedAt
             while (isActive && !cancelled) {
-                delay(500)
+                delay(100)
                 val now = System.nanoTime()
                 val bytes = totalBytes.get()
                 val seconds = (now - lastSampleAt) / 1e9
                 if (seconds > 0) {
-                    val mbps = (bytes - lastSampleBytes) * 8.0 / seconds / 1e6
+                    val instantMbps = (bytes - lastSampleBytes) * 8.0 / seconds / 1e6
+                    smoothedMbps = smoothedMbps?.let { it + 0.3 * (instantMbps - it) }
+                        ?: instantMbps
+                    onLive(smoothedMbps)
+                }
+                val windowSeconds = (now - windowStartAt) / 1e9
+                if (windowSeconds >= 0.5) {
+                    val windowMbps = (bytes - windowStartBytes) * 8.0 / windowSeconds / 1e6
                     val elapsed = (now - startedAt) / 1e9
-                    if (elapsed > WARMUP_SECONDS) windowRates += mbps
-                    onLive(mbps)
+                    if (elapsed > WARMUP_SECONDS) windowRates += windowMbps
+                    windowStartBytes = bytes
+                    windowStartAt = now
                 }
                 lastSampleBytes = bytes
                 lastSampleAt = now
