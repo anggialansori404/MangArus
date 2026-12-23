@@ -2,7 +2,7 @@
 
 [![Downloads](https://img.shields.io/github/downloads/anggialansori404/MangArus/total)](https://github.com/anggialansori404/MangArus/releases) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Platform](https://img.shields.io/badge/platform-Android-lightgrey)
 
-![MangArus — internet speed meter for Android](docs/social-preview.png)
+![MangArus — internet speed meter for Android](docs/banner.png)
 
 **MangArus is a net speed meter and data-usage tracker for Android** —
 live download/upload speed in your status bar, Wi-Fi and mobile-data
