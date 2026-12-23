@@ -1,62 +1,85 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
+<html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MangArus — Aplikasi Pengukur Kecepatan Internet & Kuota Data Android</title>
-<meta name="description" content="MangArus adalah aplikasi Android untuk memantau kecepatan internet di status bar, penggunaan data Wi-Fi dan seluler, widget, dan speedtest bawaan. Gratis dan open source.">
-<meta property="og:title" content="MangArus — Aplikasi Pengukur Kecepatan Internet & Kuota Data Android">
-<meta property="og:description" content="MangArus adalah aplikasi Android untuk memantau kecepatan internet di status bar, penggunaan data Wi-Fi dan seluler, widget, dan speedtest bawaan. Gratis dan open source.">
-<meta property="og:image" content="https://anggialansori404.github.io/MangArus/social-preview.png">
-<meta property="og:url" content="https://anggialansori404.github.io/MangArus/">
+<title>MangArus — Aplikasi Pengukur Kecepatan Internet & Kuota Data Android</title><link rel="canonical" href="https://bio.mangdev.net/MangArus/">
+<meta property="og:image" content="https://bio.mangdev.net/MangArus/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://anggialansori404.github.io/MangArus/">
+<meta name="description" content="MangArus adalah aplikasi Android untuk memantau kecepatan internet di status bar, penggunaan data Wi-Fi dan seluler, widget, dan speedtest bawaan. Gratis dan open source.">
 <style>
-:root{--c:#0b57d0}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1c2430;background:#f7f9fb;line-height:1.6}
-.wrap{max-width:860px;margin:0 auto;padding:48px 20px 64px}
-h1{font-size:3rem;margin:0 0 8px;letter-spacing:-.02em}
-.tag{font-size:1.25rem;color:#445;margin:0 0 28px}
-img.hero{width:100%;border-radius:16px;border:1px solid #dde3ea;margin:8px 0 32px}
-.btns{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 36px}
-a.btn{background:var(--c);color:#fff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:12px}
-a.btn.alt{background:#fff;color:#1c2430;border:1px solid #ccd4de}
-h2{margin:36px 0 12px}ul{padding-left:22px}li{margin:8px 0}
-.meta{color:#667;font-size:.95rem}
-footer{margin-top:56px;padding-top:20px;border-top:1px solid #dde3ea;color:#667;font-size:.95rem}
-footer a{color:var(--c)}
-</style>
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"MangArus","description":"MangArus adalah aplikasi Android untuk memantau kecepatan internet di status bar, penggunaan data Wi-Fi dan seluler, widget, dan speedtest bawaan. Gratis dan open source.","url":"https://anggialansori404.github.io/MangArus/","downloadUrl":"https://github.com/anggialansori404/MangArus/releases/latest","author":{"@type":"Person","name":"Anggi Al Ansori"}}
-</script>
-</head>
-<body>
-<main class="wrap">
-<h1>MangArus</h1>
-<p class="tag">Pengukur kecepatan internet &amp; pemantau kuota data untuk Android — speed di status bar, usage Wi-Fi/seluler, speedtest bawaan.</p>
-<div class="btns">
-<a class="btn" href="https://github.com/anggialansori404/MangArus/releases/latest">Download gratis</a>
-<a class="btn alt" href="https://github.com/anggialansori404/MangArus">Lihat di GitHub</a>
-</div>
-<img class="hero" src="social-preview.png" alt="MangArus — MangArus adalah aplikasi Android untuk memantau kecepatan internet di status bar, penggunaan data Wi-Fi dan seluler, widget, dan speedtest bawaan. Gratis dan open source." width="1280" height="640">
-<p class="meta">Android · Gratis · Open source (MIT)</p>
-<h2>Fitur utama</h2>
+*{box-sizing:border-box}
+body{margin:0;background:#071426;color:#e8f1fc;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.7}
+.wrap{max-width:900px;margin:0 auto;padding:0 24px 80px}
+header{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid #14304f}
+.brand{display:flex;gap:12px;align-items:center;font-weight:800;font-size:1.15rem}
+.brand img{width:38px;height:38px;border-radius:10px}
+header a{color:#9fc3ea;text-decoration:none;font-weight:600;font-size:.92rem}
+.hero{padding:68px 0 36px}
+.eyebrow{color:#5ec4b6;font-weight:700;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:18px}
+h1{font-size:clamp(2.4rem,5.5vw,3.8rem);line-height:1.08;letter-spacing:-.03em;margin:0 0 20px}
+h1 .dim{color:#7d9cc0}
+.lead{font-size:1.2rem;color:#b9d2ee;max-width:680px;margin:0 0 32px}
+.btns{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+a.btn{background:#0b57d0;color:#fff;text-decoration:none;font-weight:700;padding:15px 30px;border-radius:12px}
+a.btn.alt{background:transparent;color:#e8f1fc;border:1px solid #24507e}
+.meta{color:#7d9cc0;font-size:.92rem}
+.gauge{display:flex;gap:18px;flex-wrap:wrap;margin:40px 0 8px}
+.meter{flex:1;min-width:180px;background:#0a1f3a;border:1px solid #14304f;border-radius:16px;padding:22px}
+.meter .v{font-size:2.2rem;font-weight:800;letter-spacing:-.02em}
+.meter .v small{font-size:1rem;color:#5ec4b6}
+.meter .l{color:#7d9cc0;font-size:.9rem}
+h2{font-size:1.8rem;letter-spacing:-.02em;margin:64px 0 16px}
+ul{padding-left:22px}li{margin:10px 0;color:#cfe2f7}strong{color:#fff}
+table{width:100%;border-collapse:collapse;margin:20px 0}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid #14304f}
+th{color:#7d9cc0;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+td{color:#cfe2f7}td.yes{color:#5ec4b6;font-weight:700}
+.callout{background:#0a1f3a;border:1px solid #1d4a75;border-left:4px solid #5ec4b6;border-radius:12px;padding:20px 24px;margin:24px 0}
+.callout p{margin:0;color:#cfe2f7}
+h3{margin:26px 0 8px}p{color:#cfe2f7}
+footer{margin-top:80px;padding-top:28px;border-top:1px solid #14304f;color:#7d9cc0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+footer a{color:#5ec4b6;text-decoration:none;font-weight:600}
+</style></head><body>
+<div class="wrap">
+<header><div class="brand"><img src="icon.svg" alt="Ikon MangArus">MangArus</div>
+<nav><a href="https://github.com/anggialansori404/MangArus">GitHub</a> &nbsp;·&nbsp; <a href="https://bio.mangdev.net/">MangDev</a></nav></header>
+<section class="hero">
+<div class="eyebrow">Pengukur kecepatan internet · Android</div>
+<h1>Tahu persis internetmu jalan <span class="dim">seberapa kencang.</span></h1>
+<p class="lead">MangArus menampilkan kecepatan download/upload live di status bar, memantau pemakaian
+Wi-Fi dan data seluler, dan punya speedtest bawaan — tanpa iklan, tanpa akun.</p>
+<div class="btns"><a class="btn" href="https://github.com/anggialansori404/MangArus/releases/latest">Download gratis</a>
+<a class="btn alt" href="https://github.com/anggialansori404/MangArus">Lihat source di GitHub</a></div>
+<p class="meta">Android · gratis &amp; open source (MIT) · update otomatis dari GitHub</p>
+<div class="gauge">
+<div class="meter"><div class="v">300<small> Mbps</small></div><div class="l">Download live di status bar</div></div>
+<div class="meter"><div class="v">Wi-Fi <small>vs</small> Seluler</div><div class="l">Pemakaian data terpisah, per hari</div></div>
+<div class="meter"><div class="v">Ping <small>+ jitter</small></div><div class="l">Speedtest bawaan, grafik live</div></div>
+</div></section>
+
+<h2>Di mana MangArus membantu</h2>
 <ul>
-<li>Kecepatan download/upload live di status bar dan notifikasi</li>
-<li>Penggunaan data Wi-Fi vs data seluler per hari dan per aplikasi</li>
-<li>Speedtest bawaan: download, upload, ping, jitter, packet loss</li>
-<li>Widget layar utama, tema terang/gelap mengikuti sistem</li>
-<li>Hemat baterai, tanpa iklan, tanpa akun</li>
+<li><strong>Kecepatan selalu terlihat.</strong> Download/upload live di status bar dan notifikasi — tahu kapan koneksi lagi lemot beneran.</li>
+<li><strong>Kuota tidak bocor diam-diam.</strong> Pemakaian Wi-Fi vs data seluler dipisah, per hari dan per aplikasi.</li>
+<li><strong>Speedtest yang jujur.</strong> Gauge needle, grafik download/upload live, ping, jitter, packet loss — plus identitas provider: operator SIM di seluler, ISP di Wi-Fi.</li>
+<li><strong>Widget layar utama.</strong> Sekilas lihat speed dan sisa pemakaian tanpa buka aplikasi.</li>
 </ul>
-<h2>Cara install</h2>
-<p>Klik <strong>Download gratis</strong> di atas, ambil file rilis terbaru untuk perangkat kamu, lalu install seperti biasa. Update berikutnya datang otomatis dari dalam aplikasi.</p>
-<footer>
-<p>MangArus dibuat oleh <a href="https://github.com/anggialansori404">Anggi Al Ansori</a> (MangDev), Indonesia.
-Aplikasi lain: <a href="https://anggialansori404.github.io/JagaPC/">JagaPC</a> ·
-<a href="https://anggialansori404.github.io/MangArus/">MangArus</a> ·
-<a href="https://anggialansori404.github.io/MangDrive/">MangDrive</a> ·
-<a href="https://anggialansori404.github.io/MangCopy/">MangCopy</a></p>
-</footer>
-</main>
-</body>
-</html>
+
+<h2>Di mana MangArus tidak</h2>
+<div class="callout"><p><strong>MangArus mengukur, bukan mempercepat.</strong> Tidak ada VPN, tidak ada “booster”,
+tidak ada janji sinyal ajaib. Angka yang ditampilkan adalah angka sebenarnya.</p></div>
+
+<h2>Yang diukur</h2>
+<table>
+<tr><th>Metrik</th><th>Live</th><th>Riwayat</th><th>Widget</th></tr>
+<tr><td>Kecepatan download/upload</td><td class="yes">Ya</td><td class="yes">Ya</td><td class="yes">Ya</td></tr>
+<tr><td>Pemakaian Wi-Fi / seluler</td><td class="yes">Ya</td><td class="yes">Ya</td><td class="yes">Ya</td></tr>
+<tr><td>Speedtest (ping, jitter, loss)</td><td class="yes">Ya</td><td class="yes">Ya</td><td>—</td></tr>
+</table>
+
+<h2>Pertanyaan</h2>
+<h3>Bikin baterai boros?</h3><p>Tidak — pengukuran ringan, dan kamu yang atur intervalnya.</p>
+<h3>Ada iklan atau akun?</h3><p>Tidak ada keduanya. Gratis, open source, data pemakaian tetap di HP kamu.</p>
+
+<footer><div>MangArus dibuat oleh <a href="https://bio.mangdev.net/">Anggi Al Ansori (MangDev)</a>, Indonesia.</div>
+<div><a href="https://bio.mangdev.net/JagaPC/">JagaPC</a> · <a href="https://bio.mangdev.net/MangDrive/">MangDrive</a> · <a href="https://bio.mangdev.net/MangCopy/">MangCopy</a></div></footer>
+</div></body></html>
