@@ -52,6 +52,7 @@ class SpeedTileService : TileService() {
                 lastTx = tx
                 lastAt = now
                 updateTile(down, up)
+                ShadeNotification.post(this@SpeedTileService, down, up)
             }
         }
     }
