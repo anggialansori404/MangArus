@@ -1,5 +1,7 @@
 package net.mangdev.mangarus.ui
 
+import android.os.Build
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -139,6 +141,16 @@ fun PengaturanScreen(
             checked = prefs.statusBarEnabled,
             onCheckedChange = onStatusBarEnabledChange,
         )
+        if (Build.MANUFACTURER.lowercase() in setOf("oppo", "oneplus", "realme")) {
+            Text(
+                text = "ColorOS 15+ mengganti ikon kecil notifikasi dengan ikon " +
+                    "aplikasi, jadi angka kecepatan tidak tampil di status bar " +
+                    "perangkat ini. Angka tetap ada di panel notifikasi.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+            )
+        }
         if (prefs.statusBarEnabled) {
             SettingChipsCard(title = "Ukuran angka") {
             FlowRow(
