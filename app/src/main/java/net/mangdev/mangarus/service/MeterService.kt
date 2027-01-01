@@ -320,13 +320,26 @@ class MeterService : Service() {
         }
         val key = "$statusIconKey|${currentPrefs.persistentNotifEnabled}|" +
             "${currentPrefs.statusBarIconSize}|${currentPrefs.statusBarHighPriority}|" +
-            "${currentPrefs.liveUpdateEnabled}|" +
+            "${currentPrefs.liveUpdateEnabled}|${currentPrefs.hideStatusBarIcon}|" +
             "${currentPrefs.statusBarUnit}|$line1|$line2"
         if (key == lastRenderedKey) return
 
         lastRenderedKey = key
         val notification = buildNotification(downMbps, upMbps, indicator)
         notificationManager.notify(NOTIFICATION_ID, notification)
+    }
+
+    /**
+     * Broad ColorOS detection: custom ROMs may report a manufacturer
+     * outside oppo/oneplus/realme, so brand/fingerprint/display count too.
+     */
+    private fun isColorOs(): Boolean {
+        val haystack = listOf(
+            Build.MANUFACTURER, Build.BRAND, Build.FINGERPRINT,
+            Build.DISPLAY, Build.PRODUCT, Build.DEVICE,
+        ).joinToString(" ").lowercase()
+        return listOf("oppo", "oplus", "oneplus", "realme", "coloros")
+            .any { it in haystack }
     }
 
     private fun buildNotification(
@@ -346,8 +359,7 @@ class MeterService : Service() {
         // 2027-01-01: hide it, no root, no capsule). IMPORTANCE_MIN keeps
         // the notification in the shade/quick settings with no status-bar
         // icon at all.
-        val colorOs = Build.MANUFACTURER.lowercase() in
-            setOf("oppo", "oneplus", "realme")
+        val colorOs = isColorOs() || currentPrefs.hideStatusBarIcon
         val highPriority = !colorOs && currentPrefs.persistentNotifEnabled &&
             currentPrefs.statusBarHighPriority
         val channelId = when {
@@ -557,7 +569,7 @@ class MeterService : Service() {
     companion object {
         const val CHANNEL_ID = "mangarus_meter"
         const val CHANNEL_HIGH_ID = "mangarus_meter_high"
-        const val CHANNEL_MINIMAL_ID = "mangarus_meter_minimal"
+        const val CHANNEL_MINIMAL_ID = "mangarus_meter_minimal_v2"
         const val CHANNEL_QUOTA_ID = "mangarus_quota"
         const val NOTIFICATION_ID = 1001
         const val QUOTA_NOTIFICATION_ID = 1002

@@ -70,6 +70,7 @@ fun PengaturanScreen(
     onStatusBarIconSizeChange: (StatusBarIconSize) -> Unit,
     onStatusBarHighPriorityChange: (Boolean) -> Unit,
     onLiveUpdateEnabledChange: (Boolean) -> Unit,
+    onHideStatusBarIconChange: (Boolean) -> Unit,
     onStatusBarUnitChange: (SpeedUnit) -> Unit,
     onPersistentNotifEnabledChange: (Boolean) -> Unit,
     onScreenOnOnlyChange: (Boolean) -> Unit,
@@ -204,6 +205,15 @@ fun PengaturanScreen(
                     "Mati secara bawaan; nyalakan hanya bila ROM mendukung",
                 checked = prefs.liveUpdateEnabled,
                 onCheckedChange = onLiveUpdateEnabledChange,
+            )
+            SettingToggleCard(
+                icon = MangIcon.DOWN,
+                title = "Sembunyikan ikon status bar",
+                subtitle = "Otomatis aktif di ColorOS. Perangkat ini: " +
+                    Build.MANUFACTURER + " / " + Build.BRAND +
+                    ". Notifikasi tetap ada di panel/quick settings",
+                checked = prefs.hideStatusBarIcon,
+                onCheckedChange = onHideStatusBarIconChange,
             )
         }
         SettingToggleCard(

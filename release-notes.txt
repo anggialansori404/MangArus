@@ -1,3 +1,2 @@
-MangArus 0.9.5
-- ColorOS: ikon status bar disembunyikan (tidak lagi ikon aplikasi/kapsul), notifikasi angka tetap muncul di panel/quick settings.
-- Toggle Live notification di Pengaturan (bawaan mati), tidak perlu matikan dari pengaturan notifikasi HP.
+MangArus 0.9.6
+- Audit ikon ColorOS: deteksi ROM diperluas (brand/fingerprint), kanal minimal baru, toggle manual "Sembunyikan ikon status bar" di Pengaturan.

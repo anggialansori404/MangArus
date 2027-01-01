@@ -444,6 +444,9 @@ fun MangArusApp(
                     onLiveUpdateEnabledChange = { enabled ->
                         scope.launch { preferences.setLiveUpdateEnabled(enabled) }
                     },
+                    onHideStatusBarIconChange = { enabled ->
+                        scope.launch { preferences.setHideStatusBarIcon(enabled) }
+                    },
                     onStatusBarUnitChange = { unit ->
                         scope.launch { preferences.setStatusBarUnit(unit) }
                     },
