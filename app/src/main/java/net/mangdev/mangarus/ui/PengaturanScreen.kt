@@ -71,6 +71,7 @@ fun PengaturanScreen(
     onStatusBarHighPriorityChange: (Boolean) -> Unit,
     onLiveUpdateEnabledChange: (Boolean) -> Unit,
     onHideStatusBarIconChange: (Boolean) -> Unit,
+    onRequestAddTile: () -> Unit,
     onStatusBarUnitChange: (SpeedUnit) -> Unit,
     onPersistentNotifEnabledChange: (Boolean) -> Unit,
     onScreenOnOnlyChange: (Boolean) -> Unit,
@@ -214,6 +215,13 @@ fun PengaturanScreen(
                     ". Notifikasi tetap ada di panel/quick settings",
                 checked = prefs.hideStatusBarIcon,
                 onCheckedChange = onHideStatusBarIconChange,
+            )
+            SettingCard(
+                icon = MangIcon.BELL,
+                title = "Tambah tile Quick Settings",
+                subtitle = "Kecepatan langsung di panel QS, tanpa ikon status bar. " +
+                    "Di ColorOS mode ini otomatis: layanan latar tidak jalan",
+                onClick = onRequestAddTile,
             )
         }
         SettingToggleCard(

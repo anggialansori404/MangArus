@@ -149,7 +149,10 @@ class MeterService : Service() {
         serviceScope.launch {
             preferences.preferences.collectLatest { prefs ->
                 currentPrefs = prefs
-                if (!prefs.meterEnabled) {
+                if (!prefs.meterEnabled || RomDetect.isColorOs() ||
+                    prefs.hideStatusBarIcon
+                ) {
+                    // Hide mode = QS tile only; no FGS, no status-bar icon.
                     stopSelfSafely()
                     return@collectLatest
                 }
@@ -329,19 +332,6 @@ class MeterService : Service() {
         notificationManager.notify(NOTIFICATION_ID, notification)
     }
 
-    /**
-     * Broad ColorOS detection: custom ROMs may report a manufacturer
-     * outside oppo/oneplus/realme, so brand/fingerprint/display count too.
-     */
-    private fun isColorOs(): Boolean {
-        val haystack = listOf(
-            Build.MANUFACTURER, Build.BRAND, Build.FINGERPRINT,
-            Build.DISPLAY, Build.PRODUCT, Build.DEVICE,
-        ).joinToString(" ").lowercase()
-        return listOf("oppo", "oplus", "oneplus", "realme", "coloros")
-            .any { it in haystack }
-    }
-
     private fun buildNotification(
         downMbps: Double,
         upMbps: Double,
@@ -359,7 +349,7 @@ class MeterService : Service() {
         // 2027-01-01: hide it, no root, no capsule). IMPORTANCE_MIN keeps
         // the notification in the shade/quick settings with no status-bar
         // icon at all.
-        val colorOs = isColorOs() || currentPrefs.hideStatusBarIcon
+        val colorOs = RomDetect.isColorOs() || currentPrefs.hideStatusBarIcon
         val highPriority = !colorOs && currentPrefs.persistentNotifEnabled &&
             currentPrefs.statusBarHighPriority
         val channelId = when {

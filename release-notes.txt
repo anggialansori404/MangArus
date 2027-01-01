@@ -1,2 +1,2 @@
-MangArus 0.9.6
-- Audit ikon ColorOS: deteksi ROM diperluas (brand/fingerprint), kanal minimal baru, toggle manual "Sembunyikan ikon status bar" di Pengaturan.
+MangArus 0.9.7
+- Mode ColorOS: layanan latar (FGS) tidak jalan, tidak ada ikon M di status bar. Kecepatan tampil sebagai tile Quick Settings (Pengaturan > Tambah tile Quick Settings).

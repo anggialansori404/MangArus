@@ -63,6 +63,7 @@ import net.mangdev.mangarus.ota.UpdateLogic
 import net.mangdev.mangarus.ota.UpdateManager
 import net.mangdev.mangarus.meter.UsagePermissionHelper
 import net.mangdev.mangarus.service.MeterService
+import net.mangdev.mangarus.service.RomDetect
 import net.mangdev.mangarus.ui.components.MangIcon
 import net.mangdev.mangarus.ui.components.MangIconView
 import net.mangdev.mangarus.usage.QuotaCalculator
@@ -255,11 +256,12 @@ fun MangArusApp(
     }
 
     // Keep the meter service in sync with the master toggle.
-    LaunchedEffect(prefs.meterEnabled, hasNotifPermission) {
+    val hideMode = prefs.hideStatusBarIcon || RomDetect.isColorOs()
+    LaunchedEffect(prefs.meterEnabled, hasNotifPermission, hideMode) {
         val running = MeterRepository.state.value.isServiceRunning
-        if (prefs.meterEnabled && hasNotifPermission && !running) {
+        if (prefs.meterEnabled && hasNotifPermission && !hideMode && !running) {
             runCatching { MeterService.start(context) }
-        } else if (!prefs.meterEnabled && running) {
+        } else if ((!prefs.meterEnabled || hideMode) && running) {
             MeterService.stop(context)
         }
     }
@@ -425,7 +427,7 @@ fun MangArusApp(
                     onMeterEnabledChange = { enabled ->
                         scope.launch {
                             preferences.setMeterEnabled(enabled)
-                            if (enabled && hasNotifPermission) {
+                            if (enabled && hasNotifPermission && !hideMode) {
                                 runCatching { MeterService.start(context) }
                             } else if (!enabled) {
                                 MeterService.stop(context)
@@ -446,6 +448,25 @@ fun MangArusApp(
                     },
                     onHideStatusBarIconChange = { enabled ->
                         scope.launch { preferences.setHideStatusBarIcon(enabled) }
+                    },
+                    onRequestAddTile = {
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            val sbm = context.getSystemService(
+                                android.app.StatusBarManager::class.java,
+                            )
+                            sbm?.requestAddTileService(
+                                android.content.ComponentName(
+                                    context,
+                                    net.mangdev.mangarus.service.SpeedTileService::class.java,
+                                ),
+                                "MangArus",
+                                android.graphics.drawable.Icon.createWithResource(
+                                    context, net.mangdev.mangarus.R.drawable.ic_launcher_monochrome,
+                                ),
+                                { it.run() },
+                                { },
+                            )
+                        }
                     },
                     onStatusBarUnitChange = { unit ->
                         scope.launch { preferences.setStatusBarUnit(unit) }
