@@ -83,11 +83,17 @@ class SpeedTileService : TileService() {
     private fun updateTile(downMbps: Double, upMbps: Double) {
         val tile = qsTile ?: return
         tile.state = Tile.STATE_ACTIVE
-        tile.label = "MangArus"
+        // ColorOS small QS tiles render icon + label only; the subtitle
+        // never shows (Boss photo 2027-01-01). Speed goes in the label.
+        tile.label = "▼ ${SpeedFormatter.formatDisplayMbps(downMbps)} Mbps"
         tile.icon = Icon.createWithResource(this, R.drawable.ic_launcher_monochrome)
         if (Build.VERSION.SDK_INT >= 29) {
-            tile.subtitle = "▼ ${SpeedFormatter.formatDisplayMbps(downMbps)} · " +
-                "▲ ${SpeedFormatter.formatDisplayMbps(upMbps)} Mbps"
+            tile.subtitle = "MangArus ▲ ${SpeedFormatter.formatDisplayMbps(upMbps)} Mbps"
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            tile.stateDescription =
+                "Turun ${SpeedFormatter.formatDisplayMbps(downMbps)} Mbps, " +
+                "naik ${SpeedFormatter.formatDisplayMbps(upMbps)} Mbps"
         }
         tile.updateTile()
     }

@@ -1,2 +1,2 @@
-MangArus 0.9.7
-- Mode ColorOS: layanan latar (FGS) tidak jalan, tidak ada ikon M di status bar. Kecepatan tampil sebagai tile Quick Settings (Pengaturan > Tambah tile Quick Settings).
+MangArus 0.9.8
+- Tile Quick Settings: angka kecepatan di label tile (subtitle tidak tampil di tile kecil ColorOS).
