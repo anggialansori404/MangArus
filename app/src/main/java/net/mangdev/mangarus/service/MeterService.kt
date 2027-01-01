@@ -1,6 +1,5 @@
 package net.mangdev.mangarus.service
 
-import android.os.Build
 import android.os.Bundle
 
 import android.app.Notification
