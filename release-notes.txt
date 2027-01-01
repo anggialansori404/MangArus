@@ -1,2 +1,2 @@
-MangArus 0.9.2
-- Jarum gauge tidak lagi menembus angka besar; angka di bawah poros jarum.
+MangArus 0.9.3
+- Panduan "Allow restricted settings" untuk ColorOS/Android 13+ saat akses penggunaan ditolak: tombol Info aplikasi + langkah ⋮ di layar izin dan onboarding.
