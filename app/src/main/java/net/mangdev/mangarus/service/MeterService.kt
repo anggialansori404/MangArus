@@ -340,10 +340,17 @@ class MeterService : Service() {
         // notifications do not push it aside. Android still decides the
         // exact slot (apps cannot pin left/right); silent + ongoing keeps
         // it from peeking or making sound.
-        val highPriority = currentPrefs.persistentNotifEnabled &&
+        // ColorOS 15+ forcibly replaces the small icon with the app icon,
+        // so the speed number can never appear there (Boss verdict
+        // 2027-01-01: hide it, no root, no capsule). IMPORTANCE_MIN keeps
+        // the notification in the shade/quick settings with no status-bar
+        // icon at all.
+        val colorOs = Build.MANUFACTURER.lowercase() in
+            setOf("oppo", "oneplus", "realme")
+        val highPriority = !colorOs && currentPrefs.persistentNotifEnabled &&
             currentPrefs.statusBarHighPriority
         val channelId = when {
-            !currentPrefs.persistentNotifEnabled -> CHANNEL_MINIMAL_ID
+            colorOs || !currentPrefs.persistentNotifEnabled -> CHANNEL_MINIMAL_ID
             highPriority -> CHANNEL_HIGH_ID
             else -> CHANNEL_ID
         }
@@ -357,6 +364,7 @@ class MeterService : Service() {
             .setPriority(
                 when {
                     highPriority -> NotificationCompat.PRIORITY_MAX
+                    colorOs -> NotificationCompat.PRIORITY_MIN
                     currentPrefs.persistentNotifEnabled -> NotificationCompat.PRIORITY_LOW
                     else -> NotificationCompat.PRIORITY_MIN
                 },
@@ -379,11 +387,12 @@ class MeterService : Service() {
 
         // Android 16+ Live Updates: ColorOS 15+ replaces the small icon
         // with the app icon, so the speed number never reaches the status
-        // bar there. A promoted ongoing notification instead shows a chip
-        // (Fluid Cloud capsule on ColorOS) carrying the speed as short
-        // critical text. Other ROMs ignore these extras; the bitmap icon
-        // path above stays untouched (OriginOS verified working).
-        if (Build.VERSION.SDK_INT >= 36 && currentPrefs.statusBarEnabled) {
+        // bar there; the Fluid Cloud capsule was tried and rejected as
+        // ugly, so ColorOS hides the icon instead (above). On other
+        // Android 16+ ROMs a promoted ongoing notification shows a chip
+        // carrying the speed as short critical text. The bitmap icon path
+        // stays untouched (OriginOS verified working).
+        if (Build.VERSION.SDK_INT >= 36 && !colorOs && currentPrefs.statusBarEnabled) {
             builder.addExtras(
                 Bundle().apply {
                     putBoolean("android.requestPromotedOngoing", true)

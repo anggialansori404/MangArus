@@ -144,8 +144,8 @@ fun PengaturanScreen(
         if (Build.MANUFACTURER.lowercase() in setOf("oppo", "oneplus", "realme")) {
             Text(
                 text = "ColorOS 15+ mengganti ikon kecil notifikasi dengan ikon " +
-                    "aplikasi, jadi angka kecepatan tidak tampil di status bar " +
-                    "perangkat ini. Angka tetap ada di panel notifikasi.",
+                    "aplikasi, jadi ikon status bar disembunyikan di perangkat " +
+                    "ini. Angka tetap ada di panel notifikasi/quick settings.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),

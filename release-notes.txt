@@ -1,2 +1,2 @@
-MangArus 0.9.4
-- Android 16+ Live Update chip: di ColorOS angka kecepatan tampil sebagai chip status bar / kapsul Fluid Cloud (promoted ongoing), menggantikan ikon aplikasi. ROM lain tidak berubah.
+MangArus 0.9.5
+- ColorOS: ikon status bar disembunyikan (tidak lagi ikon aplikasi/kapsul), notifikasi angka tetap muncul di panel/quick settings.
