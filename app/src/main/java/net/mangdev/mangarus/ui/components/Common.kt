@@ -1,5 +1,9 @@
 package net.mangdev.mangarus.ui.components
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -27,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import net.mangdev.mangarus.usage.AppUsage
 import net.mangdev.mangarus.usage.UsageFormatter
@@ -241,9 +246,34 @@ fun UsagePermissionState(onOpenSettings: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Jika muncul \"App was denied access\" (Android 13+ / " +
+                    "ColorOS mengunci izin aplikasi sideload): buka Info " +
+                    "aplikasi, menu \u22EE kanan atas, \"Allow restricted " +
+                    "settings\" / \"Izinkan pengaturan terbatas\", lalu " +
+                    "kembali ke pengaturan akses dan aktifkan MangArus.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = onOpenSettings) {
-                Text("Buka pengaturan akses")
+            val context = LocalContext.current
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:" + context.packageName),
+                            ),
+                        )
+                    }
+                }) {
+                    Text("1. Info aplikasi")
+                }
+                Button(onClick = onOpenSettings) {
+                    Text("2. Pengaturan akses")
+                }
             }
         }
     }

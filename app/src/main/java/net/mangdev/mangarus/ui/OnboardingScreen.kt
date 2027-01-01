@@ -311,7 +311,12 @@ private fun ColumnScope.UsageStep(onPrimary: () -> Unit, onSkip: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         NumberedStep(1, "Ketuk Buka Pengaturan")
         NumberedStep(2, "Pilih MangArus, aktifkan akses penggunaan")
-        NumberedStep(3, "Kembali ke sini, otomatis lanjut")
+        NumberedStep(
+            3,
+            "Muncul \"App was denied access\"? Info aplikasi, menu \u22EE, " +
+                "\"Allow restricted settings\", lalu ulangi langkah 1-2",
+        )
+        NumberedStep(4, "Kembali ke sini, otomatis lanjut")
         Spacer(Modifier.height(16.dp))
         Text(
             text = "Tanpa izin ini meter tetap jalan; riwayat tidak tampil.",
