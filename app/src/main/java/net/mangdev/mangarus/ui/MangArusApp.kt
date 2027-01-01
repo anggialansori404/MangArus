@@ -65,6 +65,7 @@ import net.mangdev.mangarus.meter.UsagePermissionHelper
 import net.mangdev.mangarus.service.MeterService
 import net.mangdev.mangarus.service.RomDetect
 import net.mangdev.mangarus.service.ShadeNotification
+import net.mangdev.mangarus.service.ShadeUpdaterService
 import net.mangdev.mangarus.ui.components.MangIcon
 import net.mangdev.mangarus.ui.components.MangIconView
 import net.mangdev.mangarus.usage.QuotaCalculator
@@ -266,8 +267,9 @@ fun MangArusApp(
             MeterService.stop(context)
         }
         if (hideMode && prefs.meterEnabled && hasNotifPermission) {
-            ShadeNotification.post(context, 0.0, 0.0)
+            ShadeUpdaterService.start(context)
         } else {
+            ShadeUpdaterService.stop(context)
             ShadeNotification.cancel(context)
         }
     }

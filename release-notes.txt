@@ -1,3 +1,2 @@
-MangArus 0.9.8
-- Tile Quick Settings: angka kecepatan di label tile (subtitle tidak tampil di tile kecil ColorOS).
-- Notifikasi panel tetap muncul di mode ColorOS (tanpa ikon status bar), di-refresh tile QS.
+MangArus 0.9.9
+- Mode ColorOS: angka naik/turun di notifikasi panel kini live tiap detik (updater latar tanpa ikon status bar).

@@ -22,9 +22,13 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val prefs = MeterPreferences(appContext).preferences.first()
-                if (prefs.meterEnabled && !prefs.hideStatusBarIcon && !RomDetect.isColorOs() &&
+                if (prefs.meterEnabled &&
                     UsagePermissionHelper.hasNotificationPermission(appContext)) {
-                    runCatching { MeterService.start(appContext) }
+                    if (prefs.hideStatusBarIcon || RomDetect.isColorOs()) {
+                        ShadeUpdaterService.start(appContext)
+                    } else {
+                        runCatching { MeterService.start(appContext) }
+                    }
                 }
             } finally {
                 pendingResult.finish()

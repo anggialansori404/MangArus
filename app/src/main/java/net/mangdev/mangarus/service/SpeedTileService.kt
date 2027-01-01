@@ -33,6 +33,7 @@ class SpeedTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
+        ShadeUpdaterService.start(this)
         val tileScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = tileScope
         job = tileScope.launch {
