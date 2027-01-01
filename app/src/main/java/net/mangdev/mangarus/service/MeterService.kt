@@ -1,5 +1,8 @@
 package net.mangdev.mangarus.service
 
+import android.os.Build
+import android.os.Bundle
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -373,6 +376,21 @@ class MeterService : Service() {
             builder.setSmallIcon(IconCompat.createWithBitmap(bitmap))
         } else {
             builder.setSmallIcon(R.drawable.ic_launcher_monochrome)
+        }
+
+        // Android 16+ Live Updates: ColorOS 15+ replaces the small icon
+        // with the app icon, so the speed number never reaches the status
+        // bar there. A promoted ongoing notification instead shows a chip
+        // (Fluid Cloud capsule on ColorOS) carrying the speed as short
+        // critical text. Other ROMs ignore these extras; the bitmap icon
+        // path above stays untouched (OriginOS verified working).
+        if (Build.VERSION.SDK_INT >= 36 && currentPrefs.statusBarEnabled) {
+            builder.addExtras(
+                Bundle().apply {
+                    putBoolean("android.requestPromotedOngoing", true)
+                    putString("android.shortCriticalText", indicator.displayText)
+                },
+            )
         }
 
         return builder.build()

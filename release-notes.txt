@@ -1,2 +1,2 @@
-MangArus 0.9.3
-- Panduan "Allow restricted settings" untuk ColorOS/Android 13+ saat akses penggunaan ditolak: tombol Info aplikasi + langkah ⋮ di layar izin dan onboarding.
+MangArus 0.9.4
+- Android 16+ Live Update chip: di ColorOS angka kecepatan tampil sebagai chip status bar / kapsul Fluid Cloud (promoted ongoing), menggantikan ikon aplikasi. ROM lain tidak berubah.
