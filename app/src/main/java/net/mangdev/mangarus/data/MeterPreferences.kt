@@ -26,6 +26,12 @@ enum class StatusBarIconSize(val label: String, val scale: Float) {
     SANGAT_BESAR("Sangat besar", 1.6f),
 }
 
+enum class IconMode(val label: String) {
+    AUTO("Otomatis"),
+    HIDE("Sembunyikan"),
+    SHOW("Tampilkan"),
+}
+
 @Immutable
 data class AppPreferences(
     val onboardingDone: Boolean = true,
@@ -36,8 +42,8 @@ data class AppPreferences(
     val statusBarHighPriority: Boolean = true,
     /** Android 16+ Live Update chip; off by default (Boss, 2027-01-01). */
     val liveUpdateEnabled: Boolean = false,
-    /** Manual override: hide status-bar icon (auto on ColorOS). */
-    val hideStatusBarIcon: Boolean = false,
+    /** Status-bar icon mode; AUTO hides on ColorOS, SHOW forces normal. */
+    val iconMode: IconMode = IconMode.AUTO,
     val statusBarUnit: SpeedUnit = SpeedUnit.MBPS,
     /** Last speedtest result for the widget; 0 timestamp = never tested. */
     val lastSpeedtestDownMbps: Double = 0.0,
@@ -70,7 +76,9 @@ class MeterPreferences(private val context: Context) {
             } ?: StatusBarIconSize.BESAR,
             statusBarHighPriority = prefs[KEY_STATUS_BAR_HIGH_PRIORITY] ?: true,
             liveUpdateEnabled = prefs[KEY_LIVE_UPDATE_ENABLED] ?: false,
-            hideStatusBarIcon = prefs[KEY_HIDE_STATUS_BAR_ICON] ?: false,
+            iconMode = prefs[KEY_ICON_MODE]?.let { raw ->
+                IconMode.entries.firstOrNull { it.name == raw }
+            } ?: IconMode.AUTO,
             statusBarUnit = prefs[KEY_STATUS_BAR_UNIT]?.let { raw ->
                 SpeedUnit.entries.firstOrNull { it.name == raw }
             } ?: SpeedUnit.MBPS,
@@ -115,8 +123,8 @@ class MeterPreferences(private val context: Context) {
         context.dataStore.edit { it[KEY_LIVE_UPDATE_ENABLED] = enabled }
     }
 
-    suspend fun setHideStatusBarIcon(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_HIDE_STATUS_BAR_ICON] = enabled }
+    suspend fun setIconMode(mode: IconMode) {
+        context.dataStore.edit { it[KEY_ICON_MODE] = mode.name }
     }
 
     suspend fun setStatusBarUnit(unit: SpeedUnit) {
@@ -174,8 +182,7 @@ class MeterPreferences(private val context: Context) {
             booleanPreferencesKey("status_bar_high_priority")
         private val KEY_LIVE_UPDATE_ENABLED =
             booleanPreferencesKey("live_update_enabled")
-        private val KEY_HIDE_STATUS_BAR_ICON =
-            booleanPreferencesKey("hide_status_bar_icon")
+        private val KEY_ICON_MODE = stringPreferencesKey("icon_mode")
         private val KEY_STATUS_BAR_UNIT = stringPreferencesKey("status_bar_unit")
         private val KEY_LAST_SPEEDTEST_DOWN = doublePreferencesKey("last_speedtest_down")
         private val KEY_LAST_SPEEDTEST_UP = doublePreferencesKey("last_speedtest_up")

@@ -149,9 +149,7 @@ class MeterService : Service() {
         serviceScope.launch {
             preferences.preferences.collectLatest { prefs ->
                 currentPrefs = prefs
-                if (!prefs.meterEnabled || RomDetect.isColorOs() ||
-                    prefs.hideStatusBarIcon
-                ) {
+                if (!prefs.meterEnabled || RomDetect.hideIcon(prefs.iconMode)) {
                     // Hide mode = QS tile only; no FGS, no status-bar icon.
                     stopSelfSafely()
                     return@collectLatest
@@ -323,7 +321,7 @@ class MeterService : Service() {
         }
         val key = "$statusIconKey|${currentPrefs.persistentNotifEnabled}|" +
             "${currentPrefs.statusBarIconSize}|${currentPrefs.statusBarHighPriority}|" +
-            "${currentPrefs.liveUpdateEnabled}|${currentPrefs.hideStatusBarIcon}|" +
+            "${currentPrefs.liveUpdateEnabled}|${currentPrefs.iconMode}|" +
             "${currentPrefs.statusBarUnit}|$line1|$line2"
         if (key == lastRenderedKey) return
 
@@ -349,7 +347,7 @@ class MeterService : Service() {
         // 2027-01-01: hide it, no root, no capsule). IMPORTANCE_MIN keeps
         // the notification in the shade/quick settings with no status-bar
         // icon at all.
-        val colorOs = RomDetect.isColorOs() || currentPrefs.hideStatusBarIcon
+        val colorOs = RomDetect.hideIcon(currentPrefs.iconMode)
         val highPriority = !colorOs && currentPrefs.persistentNotifEnabled &&
             currentPrefs.statusBarHighPriority
         val channelId = when {

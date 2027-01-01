@@ -24,7 +24,7 @@ class BootReceiver : BroadcastReceiver() {
                 val prefs = MeterPreferences(appContext).preferences.first()
                 if (prefs.meterEnabled &&
                     UsagePermissionHelper.hasNotificationPermission(appContext)) {
-                    if (prefs.hideStatusBarIcon || RomDetect.isColorOs()) {
+                    if (RomDetect.hideIcon(prefs.iconMode)) {
                         ShadeUpdaterService.start(appContext)
                     } else {
                         runCatching { MeterService.start(appContext) }

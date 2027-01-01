@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import net.mangdev.mangarus.BuildConfig
 import net.mangdev.mangarus.R
 import net.mangdev.mangarus.data.AppPreferences
+import net.mangdev.mangarus.data.IconMode
 import net.mangdev.mangarus.data.StatusBarIconSize
 import net.mangdev.mangarus.meter.SpeedUnit
 import net.mangdev.mangarus.ui.components.MangIcon
@@ -70,7 +71,7 @@ fun PengaturanScreen(
     onStatusBarIconSizeChange: (StatusBarIconSize) -> Unit,
     onStatusBarHighPriorityChange: (Boolean) -> Unit,
     onLiveUpdateEnabledChange: (Boolean) -> Unit,
-    onHideStatusBarIconChange: (Boolean) -> Unit,
+    onIconModeChange: (IconMode) -> Unit,
     onRequestAddTile: () -> Unit,
     onStatusBarUnitChange: (SpeedUnit) -> Unit,
     onPersistentNotifEnabledChange: (Boolean) -> Unit,
@@ -207,15 +208,32 @@ fun PengaturanScreen(
                 checked = prefs.liveUpdateEnabled,
                 onCheckedChange = onLiveUpdateEnabledChange,
             )
-            SettingToggleCard(
-                icon = MangIcon.DOWN,
-                title = "Sembunyikan ikon status bar",
-                subtitle = "Otomatis aktif di ColorOS. Perangkat ini: " +
+            SettingChipsCard(title = "Ikon status bar") {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                IconMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = prefs.iconMode == mode,
+                        onClick = { onIconModeChange(mode) },
+                        label = { Text(mode.label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    )
+                }
+            }
+            Text(
+                text = "Otomatis menyembunyikan di ColorOS (" +
                     Build.MANUFACTURER + " / " + Build.BRAND +
-                    ". Notifikasi tetap ada di panel/quick settings",
-                checked = prefs.hideStatusBarIcon,
-                onCheckedChange = onHideStatusBarIconChange,
+                    "). Tampilkan memaksa ikon angka normal, mis. bila modul " +
+                    "LSPosed sudah memperbaiki ikon ColorOS.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            }
             SettingCard(
                 icon = MangIcon.BELL,
                 title = "Tambah tile Quick Settings",

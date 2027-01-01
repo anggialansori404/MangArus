@@ -258,7 +258,7 @@ fun MangArusApp(
     }
 
     // Keep the meter service in sync with the master toggle.
-    val hideMode = prefs.hideStatusBarIcon || RomDetect.isColorOs()
+    val hideMode = RomDetect.hideIcon(prefs.iconMode)
     LaunchedEffect(prefs.meterEnabled, hasNotifPermission, hideMode) {
         val running = MeterRepository.state.value.isServiceRunning
         if (prefs.meterEnabled && hasNotifPermission && !hideMode && !running) {
@@ -454,8 +454,8 @@ fun MangArusApp(
                     onLiveUpdateEnabledChange = { enabled ->
                         scope.launch { preferences.setLiveUpdateEnabled(enabled) }
                     },
-                    onHideStatusBarIconChange = { enabled ->
-                        scope.launch { preferences.setHideStatusBarIcon(enabled) }
+                    onIconModeChange = { mode ->
+                        scope.launch { preferences.setIconMode(mode) }
                     },
                     onRequestAddTile = {
                         if (Build.VERSION.SDK_INT >= 33) {
