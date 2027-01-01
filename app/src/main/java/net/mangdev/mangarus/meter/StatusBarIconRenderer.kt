@@ -52,9 +52,20 @@ class StatusBarIconRenderer {
         val textLeft = iconRight + ICON_TEXT_GAP
         val maxTextWidth = (width - textLeft - RIGHT_PADDING).coerceAtLeast(16f)
 
-        var textSize = (BASE_TEXT_SIZE * scale)
-            .coerceAtMost(height * MAX_TEXT_HEIGHT_FRACTION)
+        // Distinct heights per size: Besar/Sangat besar previously both
+        // hit the height cap and differed only by condensing, which read
+        // as "size setting does nothing" in ColorOS's fixed icon slot
+        // (Boss, 2027-01-02). Stroke weight also grows with size so the
+        // difference survives slot scaling.
+        var textSize = when {
+            scale <= 0.9f -> 40f
+            scale <= 1.1f -> 50f
+            scale <= 1.45f -> 62f
+            else -> height * MAX_TEXT_HEIGHT_FRACTION
+        }
         textPaint.textSize = textSize
+        textPaint.style = Paint.Style.FILL_AND_STROKE
+        textPaint.strokeWidth = ((scale - 0.8f) * 3.2f).coerceAtLeast(0f)
         // Taller digits need horizontal condensing to fit the fixed canvas.
         textPaint.textScaleX = when {
             scale <= 0.9f -> 0.88f

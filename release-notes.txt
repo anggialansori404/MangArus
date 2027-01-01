@@ -1,2 +1,2 @@
-MangArus 0.9.10
-- Ikon status bar: mode Otomatis/Sembunyikan/Tampilkan. Tampilkan memaksa ikon angka normal di ColorOS (untuk modul LSPosed).
+MangArus 0.9.11
+- Ukuran angka status bar kini beda nyata tiap pilihan (tinggi + ketebalan), terasa juga di slot ikon ColorOS.
