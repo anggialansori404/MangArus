@@ -441,6 +441,9 @@ fun MangArusApp(
                     onStatusBarHighPriorityChange = { enabled ->
                         scope.launch { preferences.setStatusBarHighPriority(enabled) }
                     },
+                    onLiveUpdateEnabledChange = { enabled ->
+                        scope.launch { preferences.setLiveUpdateEnabled(enabled) }
+                    },
                     onStatusBarUnitChange = { unit ->
                         scope.launch { preferences.setStatusBarUnit(unit) }
                     },

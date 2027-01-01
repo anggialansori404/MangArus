@@ -34,6 +34,8 @@ data class AppPreferences(
     val statusBarIconSize: StatusBarIconSize = StatusBarIconSize.BESAR,
     /** High-importance channel so the icon ranks first among app icons. */
     val statusBarHighPriority: Boolean = true,
+    /** Android 16+ Live Update chip; off by default (Boss, 2027-01-01). */
+    val liveUpdateEnabled: Boolean = false,
     val statusBarUnit: SpeedUnit = SpeedUnit.MBPS,
     /** Last speedtest result for the widget; 0 timestamp = never tested. */
     val lastSpeedtestDownMbps: Double = 0.0,
@@ -65,6 +67,7 @@ class MeterPreferences(private val context: Context) {
                 StatusBarIconSize.entries.firstOrNull { it.name == raw }
             } ?: StatusBarIconSize.BESAR,
             statusBarHighPriority = prefs[KEY_STATUS_BAR_HIGH_PRIORITY] ?: true,
+            liveUpdateEnabled = prefs[KEY_LIVE_UPDATE_ENABLED] ?: false,
             statusBarUnit = prefs[KEY_STATUS_BAR_UNIT]?.let { raw ->
                 SpeedUnit.entries.firstOrNull { it.name == raw }
             } ?: SpeedUnit.MBPS,
@@ -103,6 +106,10 @@ class MeterPreferences(private val context: Context) {
 
     suspend fun setStatusBarHighPriority(enabled: Boolean) {
         context.dataStore.edit { it[KEY_STATUS_BAR_HIGH_PRIORITY] = enabled }
+    }
+
+    suspend fun setLiveUpdateEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_LIVE_UPDATE_ENABLED] = enabled }
     }
 
     suspend fun setStatusBarUnit(unit: SpeedUnit) {
@@ -158,6 +165,8 @@ class MeterPreferences(private val context: Context) {
         private val KEY_STATUS_BAR_ICON_SIZE = stringPreferencesKey("status_bar_icon_size")
         private val KEY_STATUS_BAR_HIGH_PRIORITY =
             booleanPreferencesKey("status_bar_high_priority")
+        private val KEY_LIVE_UPDATE_ENABLED =
+            booleanPreferencesKey("live_update_enabled")
         private val KEY_STATUS_BAR_UNIT = stringPreferencesKey("status_bar_unit")
         private val KEY_LAST_SPEEDTEST_DOWN = doublePreferencesKey("last_speedtest_down")
         private val KEY_LAST_SPEEDTEST_UP = doublePreferencesKey("last_speedtest_up")

@@ -320,6 +320,7 @@ class MeterService : Service() {
         }
         val key = "$statusIconKey|${currentPrefs.persistentNotifEnabled}|" +
             "${currentPrefs.statusBarIconSize}|${currentPrefs.statusBarHighPriority}|" +
+            "${currentPrefs.liveUpdateEnabled}|" +
             "${currentPrefs.statusBarUnit}|$line1|$line2"
         if (key == lastRenderedKey) return
 
@@ -392,7 +393,9 @@ class MeterService : Service() {
         // Android 16+ ROMs a promoted ongoing notification shows a chip
         // carrying the speed as short critical text. The bitmap icon path
         // stays untouched (OriginOS verified working).
-        if (Build.VERSION.SDK_INT >= 36 && !colorOs && currentPrefs.statusBarEnabled) {
+        if (Build.VERSION.SDK_INT >= 36 && !colorOs && currentPrefs.statusBarEnabled &&
+            currentPrefs.liveUpdateEnabled
+        ) {
             builder.addExtras(
                 Bundle().apply {
                     putBoolean("android.requestPromotedOngoing", true)

@@ -69,6 +69,7 @@ fun PengaturanScreen(
     onStatusBarEnabledChange: (Boolean) -> Unit,
     onStatusBarIconSizeChange: (StatusBarIconSize) -> Unit,
     onStatusBarHighPriorityChange: (Boolean) -> Unit,
+    onLiveUpdateEnabledChange: (Boolean) -> Unit,
     onStatusBarUnitChange: (SpeedUnit) -> Unit,
     onPersistentNotifEnabledChange: (Boolean) -> Unit,
     onScreenOnOnlyChange: (Boolean) -> Unit,
@@ -195,6 +196,14 @@ fun PengaturanScreen(
                     "tidak tergeser notifikasi lain. Posisi kiri/kanan ditentukan Android",
                 checked = prefs.statusBarHighPriority,
                 onCheckedChange = onStatusBarHighPriorityChange,
+            )
+            SettingToggleCard(
+                icon = MangIcon.BELL,
+                title = "Live notification",
+                subtitle = "Chip kecepatan Android 16+ di status bar/kapsul. " +
+                    "Mati secara bawaan; nyalakan hanya bila ROM mendukung",
+                checked = prefs.liveUpdateEnabled,
+                onCheckedChange = onLiveUpdateEnabledChange,
             )
         }
         SettingToggleCard(
